@@ -2,6 +2,7 @@ import com.android.build.api.dsl.ApplicationExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
+import ru.practicum.android.shoppinglist.buildlogic.configureDetekt
 import ru.practicum.android.shoppinglist.buildlogic.configureAndroidCompose
 import ru.practicum.android.shoppinglist.buildlogic.configureKotlinAndroid
 import ru.practicum.android.shoppinglist.buildlogic.configureUnitTests
@@ -19,5 +20,6 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             defaultConfig.targetSdk = libs.version("targetSdk")
         }
         configureUnitTests()
+        configureDetekt()
     }
 }
