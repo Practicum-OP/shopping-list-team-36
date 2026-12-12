@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import ru.practicum.android.shoppinglist.R
-import ru.practicum.android.shoppinglist.ui.theme.ShoppingListTheme
+import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListTheme
 
 @Composable
 fun App(modifier: Modifier = Modifier) {
