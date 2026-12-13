@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import ru.practicum.android.shoppinglist.ui.theme.ShoppingListTheme
+import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListTheme
 
 class RootActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

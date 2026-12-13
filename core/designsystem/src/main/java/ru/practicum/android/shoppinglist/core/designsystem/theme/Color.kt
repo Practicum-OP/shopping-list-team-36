@@ -1,4 +1,4 @@
-package ru.practicum.android.shoppinglist.ui.theme
+package ru.practicum.android.shoppinglist.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 

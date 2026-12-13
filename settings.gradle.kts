@@ -3,6 +3,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 rootProject.name = "Shopping-List"
 
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google()
         mavenCentral()
@@ -20,3 +21,11 @@ dependencyResolutionManagement {
 }
 
 include(":app")
+include(":core:common")
+include(":core:database")
+include(":core:datastore")
+include(":core:designsystem")
+include(":core:model")
+include(":feature:lists")
+include(":feature:onboarding")
+include(":feature:products")
