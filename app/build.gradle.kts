@@ -27,6 +27,9 @@ dependencies {
     implementation(projects.feature.lists)
     implementation(projects.feature.products)
 
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.android)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
