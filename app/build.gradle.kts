@@ -1,6 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("shoppinglist.android.application")
 }
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use(::load)
+}
+
+fun signingValue(key: String): String? =
+    localProperties.getProperty(key) ?: providers.environmentVariable(key.uppercase().replace('.', '_')).orNull
 
 android {
     namespace = "ru.practicum.android.shoppinglist"
@@ -11,10 +21,24 @@ android {
         versionName = "1.0"
     }
 
+    signingConfigs {
+        val storeFilePath = signingValue("release.storeFile")
+        if (storeFilePath != null) {
+            create("release") {
+                storeFile = rootProject.file(storeFilePath)
+                storePassword = signingValue("release.storePassword")
+                keyAlias = signingValue("release.keyAlias")
+                keyPassword = signingValue("release.keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 }
@@ -26,6 +50,9 @@ dependencies {
     implementation(projects.feature.onboarding)
     implementation(projects.feature.lists)
     implementation(projects.feature.products)
+
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.android)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

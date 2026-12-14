@@ -15,6 +15,9 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
 
         extensions.configure<LibraryExtension> {
             configureKotlinAndroid(this)
+            if (file("consumer-rules.pro").exists()) {
+                defaultConfig.consumerProguardFiles("consumer-rules.pro")
+            }
             testOptions.targetSdk = libs.version("targetSdk")
             lint.targetSdk = libs.version("targetSdk")
         }

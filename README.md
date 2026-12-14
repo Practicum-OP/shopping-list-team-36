@@ -27,3 +27,20 @@
 ./gradlew test            # юнит-тесты
 ./gradlew build           # все варианты + lint + юнит-тесты
 ```
+
+## Релизная сборка
+
+`assembleRelease` собирает APK с R8 (`minify` + `shrinkResources`). Без ключа получится неподписанный `app-release-unsigned.apk`.
+
+Для подписи положи keystore в корень проекта (`*.jks` в `.gitignore`) и добавь в `local.properties`:
+
+```properties
+release.storeFile=release.jks
+release.storePassword=...
+release.keyAlias=...
+release.keyPassword=...
+```
+
+Вместо `local.properties` можно задать переменные окружения `RELEASE_STOREFILE`, `RELEASE_STOREPASSWORD`, `RELEASE_KEYALIAS`, `RELEASE_KEYPASSWORD`.
+
+Правила R8 для модуля - в его `consumer-rules.pro`, подключаются автоматически. Room, Koin, Navigation и kotlinx-serialization приносят свои правила сами.
