@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-class SettingsDataStore(private val dataStore: DataStore<Preferences>) {
+internal class SettingsDataStore(private val dataStore: DataStore<Preferences>) {
 
     private val preferences: Flow<Preferences> = dataStore.data.catch { error ->
         if (error is IOException) emit(emptyPreferences()) else throw error
