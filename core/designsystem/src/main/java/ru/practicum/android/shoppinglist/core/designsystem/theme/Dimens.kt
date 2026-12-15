@@ -1,8 +1,6 @@
 package ru.practicum.android.shoppinglist.core.designsystem.theme
 
-
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 // Общие размеры
 object Dimens {
@@ -20,7 +18,7 @@ object Dimens {
 
     // Скругления
     val cornerRadius = 12.dp          // карточка
-    val sheetCornerRadius = 16.dp     // нижний лист, FAB
+    val sheetCornerRadius = 16.dp     // нижний лист
     val strokeWidth = 1.dp            // рамка карточки
 
     // Иконки
@@ -34,27 +32,9 @@ object Dimens {
     val topBarStartPaddingWithBack = spacing4
     val topBarDividerThickness = 1.dp
 
-    // Поле поиска
-    val searchFieldHeight = 72.dp
-
-    // Чип выбора продуктов
-    val chipHeight = 24.dp
-    val chipVerticalPadding = spacing24
-    val chipHorizontalPadding = spacing16
-
-    // Карточка списка
-    val listItemHeight = 56.dp
-    val listItemLogoSize = iconCircleSize
-    val listItemSpacing = 8.dp
-
-    // Карточка продуктов
-    val productItemHeight = 72.dp
-    val dividerThickness = 1.dp
-    val listItemIconTextSpacing = spacing16
-
     // FAB
     val fabSize = 56.dp
-    val fabCornerRadius = cornerRadius
+    val fabCornerRadius = sheetCornerRadius
     val fabMarginHorizontal = spacing16
     val fabMarginBottom = spacing32
 
@@ -70,24 +50,9 @@ object Dimens {
     val textFieldFocusedBorderWidth = 3.dp
     val buttonHeight = 40.dp
 
-    // Иконки в сетке
-    val iconGridSpacing = 16.dp
-
     // Иллюстрация плейсхолдера, отступ до текста под ней и максимальная ширина текста
     val placeholderImageWidth = 324.dp
     val placeholderImageHeight = 300.dp
     val placeholderTextTopPadding = spacing32
     val placeholderTextMaxWidth = 284.dp
-
-    // Размеры текста: размер / высота строки
-    val textSize16 = 16.sp
-    val lineHeight24 = 24.sp
-    val textSize14 = 14.sp
-    val lineHeight20 = 20.sp
-    val textSize22 = 22.sp
-    val lineHeight28 = 28.sp
-    val textSize24 = 24.sp
-    val lineHeight32 = 32.sp
-    val textSize12 = 12.sp
-    val lineHeight16 = 16.sp
 }
