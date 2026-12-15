@@ -1,6 +1,12 @@
 package ru.practicum.android.shoppinglist.core.database.di
 
+import androidx.room.Room
+import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
+import ru.practicum.android.shoppinglist.core.database.AppDatabase
 
 val databaseModule = module {
+    single {
+        Room.databaseBuilder(androidContext(), AppDatabase::class.java, "shopping_list.db").build()
+    }
 }
