@@ -1,0 +1,13 @@
+package ru.practicum.android.shoppinglist.core.database
+
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import ru.practicum.android.shoppinglist.core.database.entity.ListEntity
+import ru.practicum.android.shoppinglist.core.database.entity.ProductEntity
+
+@Database(
+    entities = [ListEntity::class, ProductEntity::class],
+    version = 1,
+    exportSchema = true,
+)
+abstract class AppDatabase : RoomDatabase()
