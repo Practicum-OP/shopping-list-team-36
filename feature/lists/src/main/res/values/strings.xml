@@ -1,0 +1,4 @@
+<resources>
+    <string name="lists_title">Списки покупок</string>
+    <string name="lists_stub_open_list">Открыть список %1$d</string>
+</resources>

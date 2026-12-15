@@ -1,0 +1,4 @@
+<resources>
+    <string name="products_stub_title">Список %1$d</string>
+    <string name="products_back">Назад</string>
+</resources>

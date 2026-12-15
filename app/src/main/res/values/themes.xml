@@ -1,3 +1,7 @@
 <resources>
     <style name="Theme.ShoppingList" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.ShoppingList.Starting" parent="Theme.SplashScreen">
+        <item name="postSplashScreenTheme">@style/Theme.ShoppingList</item>
+    </style>
 </resources>
