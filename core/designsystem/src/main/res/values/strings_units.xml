@@ -1,0 +1,9 @@
+<resources>
+    <string name="unit_piece">шт</string>
+    <string name="unit_kilogram">кг</string>
+    <string name="unit_liter">л</string>
+    <string name="unit_milliliter">мл</string>
+    <string name="unit_gram">г</string>
+    <string name="unit_pack">уп</string>
+    <string name="unit_packet">пач</string>
+</resources>

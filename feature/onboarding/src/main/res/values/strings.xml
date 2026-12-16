@@ -1,0 +1,4 @@
+<resources>
+    <string name="onboarding_welcome">Добро пожаловать в Список покупок!</string>
+    <string name="onboarding_description">Создавайте списки, добавляйте товары, отмечайте, что уже куплено</string>
+</resources>
