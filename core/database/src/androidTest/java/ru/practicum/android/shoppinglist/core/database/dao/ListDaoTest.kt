@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -117,6 +118,29 @@ class ListDaoTest {
 
         assertEquals(listOf("Скидки 50%"), dao.search("%").first().map { it.title })
         assertTrue(dao.search("_").first().isEmpty())
+    }
+
+    @Test
+    fun copyCreatesListWithSameIconAndProducts() = runTest {
+        val source = dao.insert(list(title = "Продукты", createdAt = 1))
+        dao.updateIcon(source, ListIcon.CAKE)
+        insertProduct(source)
+        insertProduct(source)
+
+        val copyId = dao.copy(source, title = "Продукты (Копия)", createdAt = 2)
+
+        val copy = requireNotNull(dao.getById(requireNotNull(copyId)))
+        assertEquals("Продукты (Копия)", copy.title)
+        assertEquals(ListIcon.CAKE, copy.icon)
+        assertEquals(2L, copy.createdAt)
+        assertEquals(2, productCount(copyId))
+        assertEquals(2, productCount(source))
+    }
+
+    @Test
+    fun copyOfMissingListReturnsNull() = runTest {
+        assertNull(dao.copy(sourceId = 42, title = "Копия", createdAt = 0))
+        assertTrue(dao.observeAll().first().isEmpty())
     }
 
     private fun list(title: String, createdAt: Long = 0) = ListEntity(
