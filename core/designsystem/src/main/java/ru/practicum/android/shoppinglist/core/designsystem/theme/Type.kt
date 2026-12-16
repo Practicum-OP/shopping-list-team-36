@@ -8,13 +8,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import ru.practicum.android.shoppinglist.core.designsystem.R
 
-val Roboto = FontFamily(
+internal val Roboto = FontFamily(
     Font(R.font.roboto_regular, FontWeight.Normal),
     Font(R.font.roboto_medium, FontWeight.Medium)
 )
 
 // 24/32 Regular, 0 — «Добавление списка»
-val HeadlineSmall = TextStyle(
+internal val HeadlineSmall = TextStyle(
     fontFamily = Roboto,
     fontWeight = FontWeight.Normal,
     fontSize = 24.sp,
@@ -23,7 +23,7 @@ val HeadlineSmall = TextStyle(
 )
 
 // 22/28 Regular, 0 — «Мои списки», «Продукты»
-val TitleLarge = TextStyle(
+internal val TitleLarge = TextStyle(
     fontFamily = Roboto,
     fontWeight = FontWeight.Normal,
     fontSize = 22.sp,
@@ -32,7 +32,7 @@ val TitleLarge = TextStyle(
 )
 
 // 16/24 Medium, 0.15 — «У вас пока нет списков»
-val TitleMedium = TextStyle(
+internal val TitleMedium = TextStyle(
     fontFamily = Roboto,
     fontWeight = FontWeight.Medium,
     fontSize = 16.sp,
@@ -41,7 +41,7 @@ val TitleMedium = TextStyle(
 )
 
 // 16/24 Regular, 0.5 — «Продукты», input text, placeholder
-val BodyLarge = TextStyle(
+internal val BodyLarge = TextStyle(
     fontFamily = Roboto,
     fontWeight = FontWeight.Normal,
     fontSize = 16.sp,
@@ -50,7 +50,7 @@ val BodyLarge = TextStyle(
 )
 
 // 14/20 Regular, 0.25 — supporting text, подписи продуктов
-val BodyMedium = TextStyle(
+internal val BodyMedium = TextStyle(
     fontFamily = Roboto,
     fontWeight = FontWeight.Normal,
     fontSize = 14.sp,
@@ -59,7 +59,7 @@ val BodyMedium = TextStyle(
 )
 
 // 12/16 Regular, 0.4 — подписи 12 sp
-val BodySmall = TextStyle(
+internal val BodySmall = TextStyle(
     fontFamily = Roboto,
     fontWeight = FontWeight.Normal,
     fontSize = 12.sp,
@@ -68,7 +68,7 @@ val BodySmall = TextStyle(
 )
 
 // 14/20 Medium, 0.1 — текстовые кнопки «Отмена» / «Создать»
-val LabelLarge = TextStyle(
+internal val LabelLarge = TextStyle(
     fontFamily = Roboto,
     fontWeight = FontWeight.Medium,
     fontSize = 14.sp,
@@ -77,7 +77,7 @@ val LabelLarge = TextStyle(
 )
 
 // 11/16 Medium, 0.5 — вспомогательный текст списка
-val LabelSmall = TextStyle(
+internal val LabelSmall = TextStyle(
     fontFamily = Roboto,
     fontWeight = FontWeight.Medium,
     fontSize = 11.sp,
@@ -85,7 +85,7 @@ val LabelSmall = TextStyle(
     letterSpacing = 0.5.sp,
 )
 
-val AppTypography = Typography(
+internal val AppTypography = Typography(
     headlineSmall = HeadlineSmall,
     titleLarge = TitleLarge,
     titleMedium = TitleMedium,

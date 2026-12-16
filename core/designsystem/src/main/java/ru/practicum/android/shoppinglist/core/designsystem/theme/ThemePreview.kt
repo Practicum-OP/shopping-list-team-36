@@ -33,7 +33,7 @@ private data class TrailingIconsList(val items: List<Int>)
 @Composable
 private fun LightThemePreview() {
     ShoppingListTheme(darkTheme = false) {
-        MainScreenPreview(isDark = false)
+        MainScreenPreview()
     }
 }
 
@@ -41,13 +41,13 @@ private fun LightThemePreview() {
 @Composable
 private fun DarkThemePreview() {
     ShoppingListTheme(darkTheme = true) {
-        MainScreenPreview(isDark = true)
+        MainScreenPreview()
     }
 }
 
+
 @Composable
 private fun MainScreenPreview(
-    isDark: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -61,7 +61,7 @@ private fun MainScreenPreview(
             TopAppBarPreview(
                 title = "Мои списки",
                 trailingIcons = TrailingIconsList(
-                    listOf(R.drawable.ic_placeholder, R.drawable.ic_placeholder, R.drawable.ic_placeholder)
+                    listOf(R.drawable.ic_placeholder_24, R.drawable.ic_placeholder_24, R.drawable.ic_placeholder_24)
                 ),
             )
             Column(
@@ -71,9 +71,8 @@ private fun MainScreenPreview(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 ListCardPreview(
-                    iconId = R.drawable.ic_placeholder,
+                    iconId = R.drawable.ic_placeholder_24,
                     title = "Продукты",
-                    isDark = isDark,
                 )
                 ProductsSectionPreview()
                 ContentSectionPreview()
@@ -108,7 +107,7 @@ private fun StatusBarPreview(modifier: Modifier = Modifier) {
         )
         Spacer(modifier = Modifier.weight(1f))
         Icon(
-            painter = painterResource(R.drawable.ic_placeholder),
+            painter = painterResource(R.drawable.ic_placeholder_24),
             contentDescription = null,
             tint = colors.onSurface,
             modifier = Modifier.size(17.dp),
@@ -137,7 +136,7 @@ private fun TopAppBarPreview(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_placeholder),
+                    painter = painterResource(R.drawable.ic_placeholder_24),
                     contentDescription = null,
                     tint = colors.onSurfaceVariant,
                     modifier = Modifier.size(24.dp),
@@ -172,7 +171,6 @@ private fun TopAppBarPreview(
 private fun ListCardPreview(
     iconId: Int,
     title: String,
-    isDark: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -182,7 +180,7 @@ private fun ListCardPreview(
             .height(56.dp)
             .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(12.dp),
-        color = if (isDark) colors.inverseOnSurface else colors.surface,
+        color = MaterialTheme.shoppingListColors.cardBackground,
         shadowElevation = 3.dp,
     ) {
         Row(

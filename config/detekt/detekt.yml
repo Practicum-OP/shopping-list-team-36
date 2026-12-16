@@ -43,7 +43,7 @@ Compose:
     active: true
   CompositionLocalAllowlist:
     active: true
-    allowedCompositionLocals: ['LocalShoppingListColors', 'LocalDialogColors']
+    allowedCompositionLocals: ['LocalShoppingListColors']
   ContentEmitterReturningValues:
     active: true
   DefaultsVisibility:

@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -46,6 +47,8 @@ private val LightColorScheme = lightColorScheme(
     secondary = LightPrimary,
     onSecondary = LightOnPrimary,
     surfaceTint = LightPrimary,
+    tertiary = LightPrimary,
+    onTertiary = LightOnPrimary
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -85,82 +88,44 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = DarkSurfaceContainerHigh,
     onSecondary = DarkOnPrimary,
     surfaceTint = DarkPrimary,
+    tertiary = DarkPrimary,
+    onTertiary = DarkOnPrimary
 )
 
 // Цвета вне схемы M3
+@Immutable
 data class ShoppingListColors(
     val settingCurrentValue: Color,
     val dividerProduct: Color,
+    val cardBackground: Color,
 )
 
 private val LightShoppingListColors = ShoppingListColors(
     settingCurrentValue = LightSettingCurrentValue,
     dividerProduct = LightDividerProduct,
+    cardBackground = LightSurface,
 )
 
 private val DarkShoppingListColors = ShoppingListColors(
     settingCurrentValue = DarkSettingCurrentValue,
     dividerProduct = DarkDividerProduct,
+    cardBackground = DarkInverseOnSurface,
 )
 
-internal val LocalShoppingListColors = staticCompositionLocalOf { LightShoppingListColors }
+private val LocalShoppingListColors = staticCompositionLocalOf { LightShoppingListColors }
 
 val MaterialTheme.shoppingListColors: ShoppingListColors
     @Composable @ReadOnlyComposable
     get() = LocalShoppingListColors.current
-
-// Для диалогов использовать эти цвета.
-data class DialogColors(
-    val onSurface: Color,
-    val onSurfaceVariant: Color,
-    val secondary: Color,
-    val onPrimary: Color,
-    val onSecondaryContainer: Color,
-    val secondaryContainer: Color,
-    val surface: Color,
-    val surfaceContainerHigh: Color,
-    val surfaceContainerLowest: Color,
-)
-
-private val LightDialogColors = DialogColors(
-    onSurface = LightOnSurface,
-    onSurfaceVariant = LightOnSurfaceVariant,
-    secondary = LightPrimary,
-    onPrimary = LightOnPrimary,
-    onSecondaryContainer = LightOnSecondaryContainer,
-    secondaryContainer = LightSecondaryContainer,
-    surface = LightSurface,
-    surfaceContainerHigh = LightSurfaceContainerHigh,
-    surfaceContainerLowest = LightSurface,
-)
-
-private val DarkDialogColors = DialogColors(
-    onSurface = DarkDialogOnSurface,
-    onSurfaceVariant = DarkDialogOnSurfaceVariant,
-    secondary = DarkDialogSecondary,
-    onPrimary = DarkDialogOnPrimary,
-    onSecondaryContainer = DarkDialogOnSecondaryContainer,
-    secondaryContainer = DarkDialogSecondaryContainer,
-    surface = DarkDialogSurface,
-    surfaceContainerHigh = DarkDialogSurfaceContainerHigh,
-    surfaceContainerLowest = DarkDialogSurfaceContainerLowest,
-)
-
-internal val LocalDialogColors = staticCompositionLocalOf { LightDialogColors }
-
-val MaterialTheme.dialogColors: DialogColors
-    @Composable @ReadOnlyComposable
-    get() = LocalDialogColors.current
 
 @Composable
 fun ShoppingListTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val soft = if (darkTheme) DarkDialogColors else LightDialogColors
+    val shoppingListColors = if (darkTheme) DarkShoppingListColors else LightShoppingListColors
     CompositionLocalProvider(
-        LocalShoppingListColors provides if (darkTheme) DarkShoppingListColors else LightShoppingListColors,
-        LocalDialogColors provides soft,
+        LocalShoppingListColors provides shoppingListColors,
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
