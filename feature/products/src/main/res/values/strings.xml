@@ -1,0 +1,38 @@
+<resources>
+    <string name="products">Продукты</string>
+    <string name="products_empty">В списке покупок пока пусто</string>
+    <string name="products_empty_description">Нажмите на кнопку + ниже, чтобы добавить товары</string>
+
+    <!-- Добавление нового продукта -->
+    <string name="products_product">Товар</string>
+    <string name="products_add_new_product">Добавить новый товар</string>
+    <string name="products_quantity">Количество</string>
+    <string name="products_units">Единицы</string>
+
+    <!-- Настройки -->
+    <string name="products_sort">Сортировка</string>
+    <string name="products_sort_by_alphabet">По алфавиту</string>
+    <string name="products_sort_custom">Пользовательская</string>
+    <string name="products_delete_all">Удалить все</string>
+    <string name="products_clean_purchased">Очистить купленные</string>
+
+    <!-- Диалог -->
+    <string name="products_delete_all_purchased_products">Удалить все купленные товары?</string>
+    <string name="products_delete_all_products">Удалить все товары?</string>
+
+    <!-- Описание иконок -->
+    <string name="products_cd_add_product">Добавить товар</string>
+    <string name="products_cd_open_menu">Открыть меню</string>
+    <string name="products_cd_save_product">Сохранить товар</string>
+    <string name="products_cd_minus">Уменьшить количество</string>
+    <string name="products_cd_plus">Увеличить количество</string>
+    <string name="products_cd_rename_product">Переименовать товар</string>
+    <string name="products_cd_delete_product">Удалить товар</string>
+    <string name="products_cd_mark_bought">Отметить как купленный</string>
+    <string name="products_cd_mark_unbought">Снять отметку «куплено»</string>
+
+    <!-- Сортировка перетаскиванием -->
+    <string name="products_cd_reorder_handle">Изменить порядок товара</string>
+    <string name="products_action_move_up">Переместить выше</string>
+    <string name="products_action_move_down">Переместить ниже</string>
+</resources>

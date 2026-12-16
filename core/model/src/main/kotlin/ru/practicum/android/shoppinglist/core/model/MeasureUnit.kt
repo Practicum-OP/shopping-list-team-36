@@ -7,4 +7,5 @@ enum class MeasureUnit {
     MILLILITER,
     GRAM,
     PACK,
+    PACKET,
 }
