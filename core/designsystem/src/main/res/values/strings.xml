@@ -1,0 +1,13 @@
+<resources>
+    <!-- Кнопка "Назад" -->
+    <string name="back">Назад</string>
+
+    <!-- Кнопки диалога -->
+    <string name="cancel">Отмена</string>
+    <string name="create">Создать</string>
+    <string name="delete">Удалить</string>
+    <string name="rename">Переименовать</string>
+
+    <!-- Описание иконок -->
+    <string name="cd_back">Назад</string>
+</resources>
