@@ -27,7 +27,7 @@ internal fun ListsScreen(
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = { TopAppBar(title = { Text(text = stringResource(R.string.lists_title)) }) },
+        topBar = { TopAppBar(title = { Text(text = stringResource(R.string.lists_my_lists)) }) },
     ) { innerPadding ->
         Column(
             modifier = Modifier

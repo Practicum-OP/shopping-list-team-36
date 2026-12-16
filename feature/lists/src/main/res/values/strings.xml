@@ -1,4 +1,63 @@
 <resources>
-    <string name="lists_title">Списки покупок</string>
+    <string name="lists_my_lists">Мои списки</string>
+    <string name="lists_empty">У вас пока нет списков</string>
+    <string name="lists_empty_description">Нажмите на кнопку + ниже, чтобы создать свой первый список</string>
+
+    <!-- Диалог -->
+    <string name="lists_add_list_title">Добавление списка</string>
+    <string name="lists_rename_list">Переименование списка</string>
+    <string name="lists_list_name">Название списка</string>
+    <string name="lists_new_list">Новый список</string>
+    <string name="lists_delete_all">Удалить все списки?</string>
+    <string name="lists_delete_list_confirm">Удалить список «%1$s»?</string>
+
+    <!-- Поиск -->
+    <string name="lists_search">Поиск списков</string>
+    <string name="lists_search_empty">Мы не смогли найти то, что вы искали</string>
+    <string name="lists_search_empty_description">Попробуйте изменить запрос или проверить написание</string>
+
+    <!-- Описание иконок -->
+    <string name="lists_cd_add_list">Добавить список</string>
+    <string name="lists_cd_search_lists">Поиск по спискам</string>
+    <string name="lists_cd_delete_all_lists">Удалить все списки</string>
+    <string name="lists_cd_dark_theme_on">Включить ночную тему</string>
+    <string name="lists_cd_dark_theme_off">Выключить ночную тему</string>
+    <string name="lists_cd_clear_search">Очистить поиск</string>
+    <string name="lists_cd_rename_list">Переименовать список</string>
+    <string name="lists_cd_copy_list">Копировать список</string>
+    <string name="lists_cd_delete_list">Удалить список</string>
+
+    <!-- Описание иконок списка -->
+    <string name="lists_cd_icon_shopping_cart">Корзина</string>
+    <string name="lists_cd_icon_shopping_bag">Пакет</string>
+    <string name="lists_cd_icon_florist">Цветы</string>
+    <string name="lists_cd_icon_tools">Инструменты</string>
+    <string name="lists_cd_icon_celebration">Праздник</string>
+    <string name="lists_cd_icon_cake">Торт</string>
+    <string name="lists_cd_icon_redeem">Подарок</string>
+    <string name="lists_cd_icon_liquor">Напитки</string>
+    <string name="lists_cd_icon_pets">Питомцы</string>
+    <string name="lists_cd_icon_gate">Калитка</string>
+    <string name="lists_cd_icon_medication">Лекарства</string>
+    <string name="lists_cd_icon_study">Учёба</string>
+    <string name="lists_cd_icon_snowboarder">Сноуборд</string>
+    <string name="lists_cd_icon_home">Дом</string>
+    <string name="lists_cd_icon_dumbbell">Тренировки</string>
+    <string name="lists_cd_icon_child_care">Маленький ребёнок</string>
+    <string name="lists_cd_icon_games">Игры</string>
+    <string name="lists_cd_icon_palette">Творчество</string>
+    <string name="lists_cd_icon_apparel">Одежда</string>
+    <string name="lists_cd_icon_directions_car">Автомобиль</string>
+    <string name="lists_cd_icon_luggage">Путешествия</string>
+    <string name="lists_cd_icon_pet_supplies">Зоотовары</string>
+    <string name="lists_cd_icon_self_care">Уход за собой</string>
+    <string name="lists_cd_icon_photo_camera">Фото</string>
+    <string name="lists_cd_icon_book">Книги</string>
+    <string name="lists_cd_icon_self_improvement">Саморазвитие</string>
+    <string name="lists_cd_icon_mosaic">Пазлы</string>
+    <string name="lists_cd_icon_laptop">Техника</string>
+    <string name="lists_cd_icon_stroller">Коляска</string>
+    <string name="lists_cd_icon_list_alt">Список</string>
+
     <string name="lists_stub_open_list">Открыть список %1$d</string>
 </resources>

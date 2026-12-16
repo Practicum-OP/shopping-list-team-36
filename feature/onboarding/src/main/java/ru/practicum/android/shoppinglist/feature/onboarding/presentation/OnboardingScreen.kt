@@ -28,7 +28,7 @@ internal fun OnboardingScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(text = stringResource(R.string.onboarding_stub_title))
+            Text(text = stringResource(R.string.onboarding_welcome))
             Button(onClick = onFinish) {
                 Text(text = stringResource(R.string.onboarding_start))
             }
