@@ -39,17 +39,17 @@ import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListThe
  *
  * @param title заголовок с вопросом.
  * @param onConfirm вызывается при нажатии «Удалить».
+ *  * @param onDismiss вызывается при нажатии «Отмена» или системной кнопки «Назад».
  * @param confirmText текст кнопки подтверждения; по умолчанию «Удалить».
  * @param dismissText текст кнопки отмены; по умолчанию «Отмена».
- * @param onDismiss вызывается при нажатии «Отмена» или системной кнопки «Назад».
  */
 @Composable
-fun AppDeleteDialog(
+fun ConfirmDialog(
     title: String,
     onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
     confirmText: String = stringResource(R.string.delete),
     dismissText: String = stringResource(R.string.cancel),
-    onDismiss: () -> Unit,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -59,23 +59,23 @@ fun AppDeleteDialog(
             usePlatformDefaultWidth = false,
         ),
     ) {
-        AppDeleteDialogContent(
+        ConfirmDialogContent(
             title = title,
             onConfirm = onConfirm,
+            onDismiss = onDismiss,
             confirmText = confirmText,
             dismissText = dismissText,
-            onDismiss = onDismiss,
         )
     }
 }
 
 @Composable
-private fun AppDeleteDialogContent(
+private fun ConfirmDialogContent(
     title: String,
     onConfirm: () -> Unit,
-    confirmText: String,
-    dismissText: String,
     onDismiss: () -> Unit,
+    dismissText: String,
+    confirmText: String,
 ) {
     Box(
         modifier = Modifier
@@ -91,12 +91,12 @@ private fun AppDeleteDialogContent(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Column(Modifier.padding(Dimens.dialogContentPadding)) {
-                AppDeleteDialogHeader(title = title)
-                AppDeleteDialogActions(
-                    confirmText = confirmText,
-                    dismissText = dismissText,
+                ConfirmDialogHeader(title = title)
+                ConfirmDialogActions(
                     onConfirm = onConfirm,
                     onDismiss = onDismiss,
+                    confirmText = confirmText,
+                    dismissText = dismissText,
                 )
             }
         }
@@ -104,7 +104,7 @@ private fun AppDeleteDialogContent(
 }
 
 @Composable
-private fun AppDeleteDialogHeader(title: String) {
+private fun ConfirmDialogHeader(title: String) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -119,17 +119,17 @@ private fun AppDeleteDialogHeader(title: String) {
             text = title,
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center, // + import androidx.compose.ui.text.style.TextAlign
+            textAlign = TextAlign.Center,
         )
     }
 }
 
 @Composable
-private fun AppDeleteDialogActions(
-    confirmText: String,
-    dismissText: String,
+private fun ConfirmDialogActions(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    confirmText: String,
+    dismissText: String,
 ) {
     Row(
         modifier = Modifier
@@ -170,16 +170,17 @@ private fun AppDeleteDialogActions(
 @Preview(name = "Light", showBackground = true, widthDp = 412)
 @Preview(name = "Dark", showBackground = true, widthDp = 412, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun AppDeleteDialogPreview() {
+private fun ConfirmDialogPreview() {
     ShoppingListTheme {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
         ) {
-            AppDeleteDialog(
+            ConfirmDialog(
                 title = "Удалить все списки?",
-                onConfirm = {}
-            ) { }
+                onConfirm = {},
+                onDismiss = {}
+            )
         }
     }
 }
