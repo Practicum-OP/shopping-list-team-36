@@ -10,6 +10,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import ru.practicum.android.shoppinglist.core.designsystem.R
 
 private val LightColorScheme = lightColorScheme(
     // Поверхности
@@ -124,8 +125,10 @@ fun ShoppingListTheme(
     content: @Composable () -> Unit,
 ) {
     val shoppingListColors = if (darkTheme) DarkShoppingListColors else LightShoppingListColors
+    val shoppingListImages = if (darkTheme) DarkShoppingListImages else LightShoppingListImages
     CompositionLocalProvider(
         LocalShoppingListColors provides shoppingListColors,
+        LocalShoppingListImages provides shoppingListImages,
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
@@ -134,3 +137,35 @@ fun ShoppingListTheme(
         )
     }
 }
+
+// Получение изображения
+@Immutable
+data class ShoppingListImages(
+    val onboardingTitle: Int,
+    val onboardingWelcome: Int,
+    val emptyLists: Int,
+    val emptyProducts: Int,
+    val emptySearch: Int,
+)
+
+private val LightShoppingListImages = ShoppingListImages(
+    onboardingTitle = R.drawable.img_onboarding_title_338x74,
+    onboardingWelcome = R.drawable.img_onboarding_welcome_324x300,
+    emptyLists = R.drawable.img_empty_lists_324x300,
+    emptyProducts = R.drawable.img_empty_products_324x300,
+    emptySearch = R.drawable.img_empty_search_285x238,
+)
+
+private val DarkShoppingListImages = ShoppingListImages(
+    onboardingTitle = R.drawable.img_onboarding_title_338x74_dark,
+    onboardingWelcome = R.drawable.img_onboarding_welcome_324x300_dark,
+    emptyLists = R.drawable.img_empty_lists_324x300_dark,
+    emptyProducts = R.drawable.img_empty_products_324x300_dark,
+    emptySearch = R.drawable.img_empty_search_285x238_dark,
+)
+
+private val LocalShoppingListImages = staticCompositionLocalOf { LightShoppingListImages }
+
+val MaterialTheme.shoppingListImages: ShoppingListImages
+    @Composable @ReadOnlyComposable
+    get() = LocalShoppingListImages.current
