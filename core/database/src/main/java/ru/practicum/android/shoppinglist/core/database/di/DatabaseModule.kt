@@ -9,4 +9,5 @@ val databaseModule = module {
     single {
         Room.databaseBuilder(androidContext(), AppDatabase::class.java, "shopping_list.db").build()
     }
+    single { get<AppDatabase>().listDao() }
 }
