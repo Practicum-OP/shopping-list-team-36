@@ -35,4 +35,7 @@
     <string name="products_cd_reorder_handle">Изменить порядок товара</string>
     <string name="products_action_move_up">Переместить выше</string>
     <string name="products_action_move_down">Переместить ниже</string>
+
+    <string name="products_stub_title">Список %1$d</string>
+    <string name="products_back">Назад</string>
 </resources>

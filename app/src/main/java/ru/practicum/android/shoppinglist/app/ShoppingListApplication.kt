@@ -5,6 +5,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
+import ru.practicum.android.shoppinglist.app.di.appModule
 import ru.practicum.android.shoppinglist.core.database.di.databaseModule
 import ru.practicum.android.shoppinglist.core.datastore.di.datastoreModule
 import ru.practicum.android.shoppinglist.feature.lists.di.listsModule
@@ -18,6 +19,7 @@ class ShoppingListApplication : Application() {
             androidLogger(Level.ERROR)
             androidContext(this@ShoppingListApplication)
             modules(
+                appModule,
                 databaseModule,
                 datastoreModule,
                 onboardingModule,
