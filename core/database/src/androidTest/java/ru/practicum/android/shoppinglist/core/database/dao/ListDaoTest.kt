@@ -37,14 +37,14 @@ class ListDaoTest {
     }
 
     @Test
-    fun insertedListIsObservedNewestFirst() = runTest {
+    fun newListIsObservedLast() = runTest {
         val first = dao.insert(list(title = "Продукты", createdAt = 1))
         val second = dao.insert(list(title = "Подарки", createdAt = 2))
 
         val lists = dao.observeAll().first()
 
-        assertEquals(listOf(second, first), lists.map { it.id })
-        assertEquals("Подарки", lists.first().title)
+        assertEquals(listOf(first, second), lists.map { it.id })
+        assertEquals("Подарки", lists.last().title)
     }
 
     @Test

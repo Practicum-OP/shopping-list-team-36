@@ -11,10 +11,10 @@ import ru.practicum.android.shoppinglist.core.model.ListIcon
 @Dao
 interface ListDao {
 
-    @Query("SELECT * FROM lists ORDER BY created_at DESC, id DESC")
+    @Query("SELECT * FROM lists ORDER BY created_at, id")
     fun observeAll(): Flow<List<ListEntity>>
 
-    @Query("SELECT * FROM lists WHERE instr(lower(title), lower(:query)) > 0 ORDER BY created_at DESC, id DESC")
+    @Query("SELECT * FROM lists WHERE instr(lower(title), lower(:query)) > 0 ORDER BY created_at, id")
     fun search(query: String): Flow<List<ListEntity>>
 
     @Query("SELECT * FROM lists WHERE id = :id")
