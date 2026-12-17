@@ -63,18 +63,6 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun saveErrorDoesNotCrashAndStillFinishes() = runTest {
-        interactor.saveError = IOException("disk full")
-
-        viewModel.events.test {
-            viewModel.onIntent(OnboardingIntent.Start)
-
-            assertEquals(OnboardingEvent.Finished, awaitItem())
-            assertFalse(interactor.onboardingShown.value)
-        }
-    }
-
-    @Test
     fun repeatedStartSavesOnce() = runTest {
         val saveGate = CompletableDeferred<Unit>()
         interactor.saveGate = saveGate
@@ -88,6 +76,22 @@ class OnboardingViewModelTest {
             expectNoEvents()
         }
         assertEquals(1, interactor.saveCalls)
+    }
+
+    @Test
+    fun saveErrorDoesNotFinishAndAllowsRetry() = runTest {
+        interactor.saveError = IOException("disk full")
+
+        viewModel.events.test {
+            viewModel.onIntent(OnboardingIntent.Start)
+            expectNoEvents()
+            assertFalse(viewModel.uiState.value.isFinishing)
+            assertFalse(interactor.onboardingShown.value)
+            interactor.saveError = null
+            viewModel.onIntent(OnboardingIntent.Start)
+            assertEquals(OnboardingEvent.Finished, awaitItem())
+            assertTrue(interactor.onboardingShown.value)
+        }
     }
 
     private class FakeSettingsInteractor : SettingsInteractor {
