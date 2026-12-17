@@ -45,6 +45,7 @@ object Dimens {
     val dialogCornerRadius = 28.dp
     val dialogContentPadding = spacing24
     val dialogButtonsSpacing = spacing8
+    val dialogMaxWidth = 312.dp
     val textFieldHeight = 56.dp
     val textFieldBorderWidth = 1.dp
     val textFieldFocusedBorderWidth = 3.dp
