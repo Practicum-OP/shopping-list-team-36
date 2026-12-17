@@ -4,7 +4,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
-import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsScreen
+import ru.practicum.android.shoppinglist.feature.products.ui.ProductsScreen
 
 @Serializable
 data class ProductsRoute(val listId: Long)

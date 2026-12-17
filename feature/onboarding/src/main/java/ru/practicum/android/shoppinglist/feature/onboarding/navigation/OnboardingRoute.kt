@@ -3,7 +3,7 @@ package ru.practicum.android.shoppinglist.feature.onboarding.navigation
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import kotlinx.serialization.Serializable
-import ru.practicum.android.shoppinglist.feature.onboarding.presentation.OnboardingScreen
+import ru.practicum.android.shoppinglist.feature.onboarding.ui.OnboardingScreen
 
 @Serializable
 data object OnboardingRoute

@@ -31,7 +31,6 @@ fun App(
     ShoppingListTheme(darkTheme = darkTheme) {
         AppNavHost(
             showOnboarding = state.showOnboarding,
-            onOnboardingFinish = viewModel::onOnboardingFinish,
             modifier = modifier,
         )
     }

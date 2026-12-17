@@ -16,7 +16,6 @@ import ru.practicum.android.shoppinglist.feature.products.navigation.productsScr
 @Composable
 fun AppNavHost(
     showOnboarding: Boolean,
-    onOnboardingFinish: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
@@ -28,7 +27,6 @@ fun AppNavHost(
         onboardingScreen(
             onFinish = {
                 if (navController.isResumed()) {
-                    onOnboardingFinish()
                     navController.navigate(ListsRoute) {
                         popUpTo<OnboardingRoute> { inclusive = true }
                     }

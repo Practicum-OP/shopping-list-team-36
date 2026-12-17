@@ -3,7 +3,7 @@ package ru.practicum.android.shoppinglist.feature.lists.navigation
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import kotlinx.serialization.Serializable
-import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsScreen
+import ru.practicum.android.shoppinglist.feature.lists.ui.ListsScreen
 
 @Serializable
 data object ListsRoute

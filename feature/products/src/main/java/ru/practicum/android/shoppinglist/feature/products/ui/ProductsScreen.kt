@@ -1,13 +1,12 @@
-package ru.practicum.android.shoppinglist.feature.lists.presentation
+package ru.practicum.android.shoppinglist.feature.products.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -15,38 +14,43 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListTheme
-import ru.practicum.android.shoppinglist.feature.lists.R
-
-private const val STUB_LIST_ID = 1L
+import ru.practicum.android.shoppinglist.feature.products.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ListsScreen(
-    onListClick: (listId: Long) -> Unit,
+internal fun ProductsScreen(
+    listId: Long,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = { TopAppBar(title = { Text(text = stringResource(R.string.lists_my_lists)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(text = stringResource(R.string.products_stub_title, listId)) },
+                navigationIcon = {
+                    TextButton(onClick = onBack) {
+                        Text(text = stringResource(R.string.products_back))
+                    }
+                },
+            )
+        },
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
+            contentAlignment = Alignment.Center,
         ) {
-            Button(onClick = { onListClick(STUB_LIST_ID) }) {
-                Text(text = stringResource(R.string.lists_stub_open_list, STUB_LIST_ID))
-            }
+            Text(text = stringResource(R.string.products_stub_title, listId))
         }
     }
 }
 
 @Preview
 @Composable
-private fun ListsScreenPreview() {
+private fun ProductsScreenPreview() {
     ShoppingListTheme {
-        ListsScreen(onListClick = {})
+        ProductsScreen(listId = 1, onBack = {})
     }
 }

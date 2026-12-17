@@ -10,7 +10,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import ru.practicum.android.shoppinglist.core.datastore.domain.SettingsInteractor
@@ -48,12 +47,11 @@ class RootViewModelTest {
     }
 
     @Test
-    fun onboardingFinishSavesFlagAndKeepsStartScreen() = runTest {
+    fun keepsStartScreenWhenOnboardingFlagChanges() = runTest {
         val viewModel = RootViewModel(interactor)
 
-        viewModel.onOnboardingFinish()
+        interactor.setOnboardingShown()
 
-        assertTrue(interactor.onboardingShown.value)
         assertEquals(RootUiState.Ready(showOnboarding = true, themeMode = ThemeMode.LIGHT), viewModel.uiState.value)
     }
 
