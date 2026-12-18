@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -59,6 +60,28 @@ class ListDaoTest {
 
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun observeByIdEmitsOnChanges() = runTest {
+        val id = dao.insert(list(title = "Продукты"))
+
+        dao.observeById(id).test {
+            assertEquals("Продукты", awaitItem()?.title)
+
+            dao.updateTitle(id, "Дача")
+            assertEquals("Дача", awaitItem()?.title)
+
+            dao.updateSortMode(id, SortMode.ALPHABET)
+            assertEquals(SortMode.ALPHABET, awaitItem()?.sortMode)
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun observeByIdReturnsNullForMissingList() = runTest {
+        assertNull(dao.observeById(42).first())
     }
 
     @Test
