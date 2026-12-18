@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,7 +23,7 @@ class ListsInteractorImplTest {
 
     @Test
     fun createListTrimsTitleAndUsesDefaultIcon() = runTest {
-        val id = interactor.createList("  Продукты  ")
+        val id = requireNotNull(interactor.createList("  Продукты  "))
 
         val list = repository.lists.value.single()
         assertEquals(id, list.id)
@@ -30,34 +32,32 @@ class ListsInteractorImplTest {
     }
 
     @Test
-    fun createListWithBlankTitleFails() = runTest {
-        assertThrows(IllegalArgumentException::class.java) {
-            kotlinx.coroutines.runBlocking { interactor.createList("   ") }
-        }
+    fun createListWithBlankTitleReturnsNull() = runTest {
+        assertNull(interactor.createList("   "))
         assertTrue(repository.lists.value.isEmpty())
     }
 
     @Test
     fun renameListTrimsTitle() = runTest {
-        val id = interactor.createList("Продукты")
+        val id = requireNotNull(interactor.createList("Продукты"))
 
-        interactor.renameList(id, "  Дача ")
+        assertTrue(interactor.renameList(id, "  Дача "))
 
         assertEquals("Дача", repository.lists.value.single().title)
     }
 
     @Test
     fun renameListIgnoresBlankTitle() = runTest {
-        val id = interactor.createList("Продукты")
+        val id = requireNotNull(interactor.createList("Продукты"))
 
-        interactor.renameList(id, "  ")
+        assertFalse(interactor.renameList(id, "  "))
 
         assertEquals("Продукты", repository.lists.value.single().title)
     }
 
     @Test
     fun changeIconUpdatesList() = runTest {
-        val id = interactor.createList("Питомцы")
+        val id = requireNotNull(interactor.createList("Питомцы"))
 
         interactor.changeIcon(id, ListIcon.PETS)
 
@@ -66,7 +66,7 @@ class ListsInteractorImplTest {
 
     @Test
     fun copyListAddsCopySuffix() = runTest {
-        val id = interactor.createList("Продукты")
+        val id = requireNotNull(interactor.createList("Продукты"))
 
         val copyId = interactor.copyList(id)
 
@@ -107,7 +107,7 @@ class ListsInteractorImplTest {
     fun observeListsEmitsChanges() = runTest {
         interactor.observeLists().test {
             assertEquals(emptyList<ShoppingList>(), awaitItem())
-            val id = interactor.createList("Продукты")
+            val id = requireNotNull(interactor.createList("Продукты"))
             assertEquals(listOf("Продукты"), awaitItem().map { it.title })
             interactor.deleteList(id)
             assertEquals(emptyList<ShoppingList>(), awaitItem())

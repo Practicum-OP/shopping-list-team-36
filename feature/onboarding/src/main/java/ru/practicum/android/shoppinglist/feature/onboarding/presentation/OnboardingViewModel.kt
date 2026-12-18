@@ -36,6 +36,8 @@ class OnboardingViewModel(
             try {
                 settingsInteractor.setOnboardingShown()
             } catch (_: IOException) {
+                _uiState.update { it.copy(isFinishing = false) }
+                return@launch
             }
             _events.send(OnboardingEvent.Finished)
         }
