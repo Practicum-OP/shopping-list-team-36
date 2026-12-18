@@ -20,6 +20,9 @@ interface ListDao {
     @Query("SELECT * FROM lists WHERE id = :id")
     suspend fun getById(id: Long): ListEntity?
 
+    @Query("SELECT * FROM lists WHERE id = :id")
+    fun observeById(id: Long): Flow<ListEntity?>
+
     @Insert
     suspend fun insert(list: ListEntity): Long
 

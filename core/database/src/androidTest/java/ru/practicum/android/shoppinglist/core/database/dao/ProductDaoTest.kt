@@ -171,17 +171,17 @@ class ProductDaoTest {
     }
 
     @Test
-    fun toggleBoughtSwitchesFlagAndKeepsPosition() = runTest {
+    fun setBoughtSavesFlagAndKeepsPosition() = runTest {
         val listId = insertList()
         add(listId, "Молоко")
         val bread = add(listId, "Хлеб")
 
-        dao.toggleBought(bread)
+        dao.setBought(bread, true)
         val bought = products(listId).single { it.id == bread }
         assertTrue(bought.isBought)
         assertEquals(1, bought.position)
 
-        dao.toggleBought(bread)
+        dao.setBought(bread, false)
         assertFalse(products(listId).single { it.id == bread }.isBought)
     }
 
@@ -214,9 +214,9 @@ class ProductDaoTest {
     fun deleteBoughtKeepsNotBoughtProducts() = runTest {
         val target = insertList()
         val other = insertList()
-        dao.toggleBought(add(target, "Молоко"))
+        dao.setBought(add(target, "Молоко"), true)
         add(target, "Хлеб")
-        dao.toggleBought(add(other, "Сыр"))
+        dao.setBought(add(other, "Сыр"), true)
 
         dao.deleteBought(target)
 
@@ -229,7 +229,7 @@ class ProductDaoTest {
         val source = insertList()
         val target = insertList()
         dao.insert(product(source, name = "Молоко", quantity = 1.5, unit = MeasureUnit.LITER))
-        dao.toggleBought(add(source, "Хлеб"))
+        dao.setBought(add(source, "Хлеб"), true)
 
         dao.copyProducts(sourceId = source, targetId = target)
 

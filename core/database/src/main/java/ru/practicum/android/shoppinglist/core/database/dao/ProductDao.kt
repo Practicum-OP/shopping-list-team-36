@@ -9,7 +9,6 @@ import ru.practicum.android.shoppinglist.core.database.entity.ProductEntity
 
 @Dao
 interface ProductDao {
-
     /**
      * Товары списка в порядке его режима сортировки: `ALPHABET` - по названию, `MANUAL` - по position.
      * Поток переотдаёт данные и при смене режима сортировки списка.
@@ -31,13 +30,13 @@ interface ProductDao {
     suspend fun insert(product: ProductEntity): Long
 
     @Update
-    suspend fun update(product: ProductEntity)
+    suspend fun update(product: ProductEntity): Int
 
     @Query("UPDATE products SET position = :position WHERE id = :itemId AND list_id = :listId")
     suspend fun updatePosition(listId: Long, itemId: Long, position: Int)
 
-    @Query("UPDATE products SET is_bought = NOT is_bought WHERE id = :id")
-    suspend fun toggleBought(id: Long)
+    @Query("UPDATE products SET is_bought = :isBought WHERE id = :id")
+    suspend fun setBought(id: Long, isBought: Boolean)
 
     @Query("DELETE FROM products WHERE id = :id")
     suspend fun delete(id: Long)
