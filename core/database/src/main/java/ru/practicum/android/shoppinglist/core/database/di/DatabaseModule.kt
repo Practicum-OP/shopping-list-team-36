@@ -11,4 +11,5 @@ val databaseModule = module {
     }
     single { get<AppDatabase>().listDao() }
     single { get<AppDatabase>().productDao() }
+    single { get<AppDatabase>().itemNameDao() }
 }

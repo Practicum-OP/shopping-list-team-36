@@ -1,0 +1,92 @@
+package ru.practicum.android.shoppinglist.core.database.dao
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import ru.practicum.android.shoppinglist.core.database.AppDatabase
+import ru.practicum.android.shoppinglist.core.database.entity.ListEntity
+import ru.practicum.android.shoppinglist.core.model.ListIcon
+import ru.practicum.android.shoppinglist.core.model.SortMode
+
+@RunWith(AndroidJUnit4::class)
+class ItemNameDaoTest {
+
+    private lateinit var db: AppDatabase
+    private lateinit var dao: ItemNameDao
+
+    @Before
+    fun setUp() {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java)
+            .build()
+        dao = db.itemNameDao()
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+    }
+
+    @Test
+    fun namesAccumulateWithoutDuplicates() = runTest {
+        dao.insert("Молоко")
+        dao.insert(" Молоко ")
+        dao.insert("Масло")
+
+        assertEquals(listOf("Масло", "Молоко"), dao.search("м", LIMIT).first())
+    }
+
+    @Test
+    fun blankNameIsNotSaved() = runTest {
+        dao.insert("   ")
+
+        assertTrue(dao.search(" ", LIMIT).first().isEmpty())
+    }
+
+    @Test
+    fun namesStayAfterProductDeletion() = runTest {
+        val listId = db.listDao().insert(
+            ListEntity(title = "Продукты", icon = ListIcon.DEFAULT, sortMode = SortMode.MANUAL, createdAt = 0),
+        )
+        val productId = db.productDao().insert(listId, "Молоко", quantity = 1.0, unit = null)
+        dao.insert("Молоко")
+
+        db.productDao().delete(productId)
+
+        assertEquals(listOf("Молоко"), dao.search("мол", LIMIT).first())
+    }
+
+    @Test
+    fun searchPutsPrefixMatchesFirst() = runTest {
+        dao.insert("Кокосовое молоко")
+        dao.insert("Молоко")
+        dao.insert("Хлеб")
+
+        assertEquals(listOf("Молоко", "Кокосовое молоко"), dao.search("МОЛ", LIMIT).first())
+        assertEquals(listOf("Молоко"), dao.search("мол", limit = 1).first())
+    }
+
+    @Test
+    fun searchEmitsOnNewName() = runTest {
+        dao.search("хл", LIMIT).test {
+            assertEquals(emptyList<String>(), awaitItem())
+
+            dao.insert("Хлеб")
+            assertEquals(listOf("Хлеб"), awaitItem())
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private companion object {
+        const val LIMIT = 10
+    }
+}
