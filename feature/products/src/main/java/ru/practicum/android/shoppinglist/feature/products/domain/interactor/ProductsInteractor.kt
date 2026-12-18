@@ -9,7 +9,19 @@ import ru.practicum.android.shoppinglist.core.model.SortMode
 interface ProductsInteractor {
     fun observeList(listId: Long): Flow<ShoppingList?>
     fun observeProducts(listId: Long): Flow<List<Product>>
+    /**
+     * Добавляет товар в конец списка, обрезая имя по краям.
+     * Возвращает id или null, если имя пустое/из пробелов, количество
+     * не положительное или не конечное (NaN, Infinity), либо список с [listId]
+     * не найден — товар не сохраняется.
+     */
     suspend fun addProduct(listId: Long, name: String, quantity: Double, unit: MeasureUnit?): Long?
+
+    /**
+     * Сохраняет изменения товара, обрезая имя по краям.
+     * Возвращает false, если имя пустое/из пробелов, количество не положительное
+     * или не конечное (NaN, Infinity), либо товар не найден — изменения не сохраняются.
+     */
     suspend fun updateProduct(product: Product): Boolean
     suspend fun setBought(productId: Long, isBought: Boolean)
     suspend fun deleteProduct(productId: Long)
