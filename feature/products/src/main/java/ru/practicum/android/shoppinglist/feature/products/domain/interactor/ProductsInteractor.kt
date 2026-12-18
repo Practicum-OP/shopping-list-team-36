@@ -9,8 +9,8 @@ import ru.practicum.android.shoppinglist.core.model.SortMode
 interface ProductsInteractor {
     fun observeList(listId: Long): Flow<ShoppingList?>
     fun observeProducts(listId: Long): Flow<List<Product>>
-    suspend fun addProduct(listId: Long, name: String, quantity: Double, unit: MeasureUnit?): Long
-    suspend fun updateProduct(product: Product)
+    suspend fun addProduct(listId: Long, name: String, quantity: Double, unit: MeasureUnit?): Long?
+    suspend fun updateProduct(product: Product): Boolean
     suspend fun setBought(productId: Long, isBought: Boolean)
     suspend fun deleteProduct(productId: Long)
     suspend fun deleteAllProducts(listId: Long)
