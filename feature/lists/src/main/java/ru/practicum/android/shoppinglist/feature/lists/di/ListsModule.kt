@@ -7,6 +7,6 @@ import ru.practicum.android.shoppinglist.feature.lists.domain.interactor.ListsIn
 import ru.practicum.android.shoppinglist.feature.lists.domain.repository.ListsRepository
 
 val listsModule = module {
-    single<ListsRepository> { ListsRepositoryImpl(get()) }
+    single<ListsRepository> { ListsRepositoryImpl(database = get(), dao = get(), productDao = get()) }
     single<ListsInteractor> { ListsInteractorImpl(get()) }
 }

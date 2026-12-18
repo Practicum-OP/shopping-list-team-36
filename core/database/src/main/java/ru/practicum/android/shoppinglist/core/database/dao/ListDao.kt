@@ -3,7 +3,6 @@ package ru.practicum.android.shoppinglist.core.database.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
-import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 import ru.practicum.android.shoppinglist.core.database.entity.ListEntity
 import ru.practicum.android.shoppinglist.core.model.ListIcon
@@ -38,18 +37,4 @@ interface ListDao {
 
     @Query("DELETE FROM lists")
     suspend fun deleteAll()
-
-    @Query(
-        "INSERT INTO products (list_id, name, quantity, unit, is_bought, position) " +
-            "SELECT :targetId, name, quantity, unit, is_bought, position FROM products WHERE list_id = :sourceId",
-    )
-    suspend fun copyProducts(sourceId: Long, targetId: Long)
-
-    @Transaction
-    suspend fun copy(sourceId: Long, title: String, createdAt: Long): Long? {
-        val source = getById(sourceId) ?: return null
-        val copyId = insert(source.copy(id = 0, title = title, createdAt = createdAt))
-        copyProducts(sourceId, copyId)
-        return copyId
-    }
 }
