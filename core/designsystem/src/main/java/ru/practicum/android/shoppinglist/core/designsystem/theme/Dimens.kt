@@ -15,6 +15,7 @@ object Dimens {
 
     // Боковой отступ экрана
     val screenHorizontalPadding = spacing16
+    val titleHorizontalPadding = 37.dp
 
     // Скругления
     val cornerRadius = 12.dp          // карточка
@@ -51,9 +52,9 @@ object Dimens {
     val textFieldFocusedBorderWidth = 3.dp
     val buttonHeight = 40.dp
 
-    // Иллюстрация плейсхолдера, отступ до текста под ней и максимальная ширина текста
+    // Иллюстрация плейсхолдера
     val placeholderImageWidth = 324.dp
-    val placeholderImageHeight = 300.dp
-    val placeholderTextTopPadding = spacing32
-    val placeholderTextMaxWidth = 284.dp
+    val placeholderImageHorizontalPadding = 44.dp
+    val placeholderImageVerticalPadding = 106.dp
+    val placeholderTextTopPadding = 48.dp
 }
