@@ -9,7 +9,7 @@ import ru.practicum.android.shoppinglist.feature.lists.domain.repository.ListsRe
 import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsViewModel
 
 val listsModule = module {
-    single<ListsRepository> { ListsRepositoryImpl(get()) }
+    single<ListsRepository> { ListsRepositoryImpl(database = get(), dao = get(), productDao = get()) }
     single<ListsInteractor> { ListsInteractorImpl(get()) }
     viewModel { ListsViewModel(get(), get()) }
 }

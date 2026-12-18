@@ -3,6 +3,7 @@ package ru.practicum.android.shoppinglist.core.database
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import ru.practicum.android.shoppinglist.core.database.dao.ListDao
+import ru.practicum.android.shoppinglist.core.database.dao.ProductDao
 import ru.practicum.android.shoppinglist.core.database.entity.ListEntity
 import ru.practicum.android.shoppinglist.core.database.entity.ProductEntity
 
@@ -13,4 +14,5 @@ import ru.practicum.android.shoppinglist.core.database.entity.ProductEntity
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun listDao(): ListDao
+    abstract fun productDao(): ProductDao
 }

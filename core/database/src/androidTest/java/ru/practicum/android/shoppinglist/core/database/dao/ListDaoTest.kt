@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -75,6 +74,18 @@ class ListDaoTest {
     }
 
     @Test
+    fun updateSortModeChangesOnlyThatList() = runTest {
+        val target = dao.insert(list(title = "Продукты", createdAt = 1))
+        val other = dao.insert(list(title = "Подарки", createdAt = 2))
+
+        dao.updateSortMode(target, SortMode.ALPHABET)
+
+        val modes = dao.observeAll().first().associate { it.id to it.sortMode }
+        assertEquals(SortMode.ALPHABET, modes[target])
+        assertEquals(SortMode.MANUAL, modes[other])
+    }
+
+    @Test
     fun deleteRemovesListAndItsProducts() = runTest {
         val removed = dao.insert(list(title = "Продукты", createdAt = 1))
         val kept = dao.insert(list(title = "Подарки", createdAt = 2))
@@ -120,33 +131,10 @@ class ListDaoTest {
         assertTrue(dao.search("_").first().isEmpty())
     }
 
-    @Test
-    fun copyCreatesListWithSameIconAndProducts() = runTest {
-        val source = dao.insert(list(title = "Продукты", createdAt = 1))
-        dao.updateIcon(source, ListIcon.CAKE)
-        insertProduct(source)
-        insertProduct(source)
-
-        val copyId = dao.copy(source, title = "Продукты (Копия)", createdAt = 2)
-
-        val copy = requireNotNull(dao.getById(requireNotNull(copyId)))
-        assertEquals("Продукты (Копия)", copy.title)
-        assertEquals(ListIcon.CAKE, copy.icon)
-        assertEquals(2L, copy.createdAt)
-        assertEquals(2, productCount(copyId))
-        assertEquals(2, productCount(source))
-    }
-
-    @Test
-    fun copyOfMissingListReturnsNull() = runTest {
-        assertNull(dao.copy(sourceId = 42, title = "Копия", createdAt = 0))
-        assertTrue(dao.observeAll().first().isEmpty())
-    }
-
     private fun list(title: String, createdAt: Long = 0) = ListEntity(
         title = title,
         icon = ListIcon.SHOPPING_CART,
-        sortMode = SortMode.entries.first(),
+        sortMode = SortMode.MANUAL,
         createdAt = createdAt,
     )
 
