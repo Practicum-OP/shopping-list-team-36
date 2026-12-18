@@ -7,16 +7,22 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -129,6 +135,9 @@ internal fun ListTitleDialog(
             dismissOnBackPress = true,
             dismissOnClickOutside = false,
             usePlatformDefaultWidth = false,
+            // Окно на весь экран: отступ под клавиатуру и системные панели считаем сами через insets.
+            // Иначе система только сдвигает окно к полю, и кнопки остаются под клавиатурой.
+            decorFitsSystemWindows = false,
         ),
     ) {
         val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
@@ -136,34 +145,44 @@ internal fun ListTitleDialog(
 
         Box(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = Dimens.spacing16),
             contentAlignment = Alignment.Center,
         ) {
-            Surface(
-                modifier = Modifier
-                    .widthIn(max = Dimens.dialogMaxWidth)
-                    .fillMaxWidth(),
-                shape = RoundedCornerShape(Dimens.dialogCornerRadius),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ) {
-                Column {
-                    DialogHeader(headline = headline, iconRes = iconRes)
-                    ListTitleField(
-                        value = value,
-                        onValueChange = { value = it },
-                        onDone = confirm,
-                        modifier = Modifier.padding(horizontal = Dimens.dialogContentPadding),
-                    )
-                    DialogActions(
-                        confirmText = confirmText,
-                        confirmEnabled = canConfirm,
-                        onConfirm = confirm,
-                        onDismiss = onDismiss,
-                    )
-                }
+            DialogCard {
+                DialogHeader(headline = headline, iconRes = iconRes)
+                ListTitleField(
+                    value = value,
+                    onValueChange = { value = it },
+                    onDone = confirm,
+                    modifier = Modifier.padding(horizontal = Dimens.dialogContentPadding),
+                )
+                DialogActions(
+                    confirmText = confirmText,
+                    confirmEnabled = canConfirm,
+                    onConfirm = confirm,
+                    onDismiss = onDismiss,
+                )
             }
         }
+    }
+}
+
+/**
+ * Карточка диалога. Прокручивается, если вместе с клавиатурой не помещается по высоте,
+ * например в горизонтальной ориентации.
+ */
+@Composable
+private fun DialogCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier = Modifier
+            .widthIn(max = Dimens.dialogMaxWidth)
+            .fillMaxWidth(),
+        shape = RoundedCornerShape(Dimens.dialogCornerRadius),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState()), content = content)
     }
 }
 
