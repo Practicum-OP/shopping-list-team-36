@@ -3,8 +3,10 @@ package ru.practicum.android.shoppinglist.feature.lists.presentation
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,11 +34,14 @@ class ListsViewModel(
 
     val searchQuery: StateFlow<String?> = savedStateHandle.getStateFlow(KEY_SEARCH_QUERY, null)
 
-    private val _dialog = MutableStateFlow<ListsDialog?>(null)
+    private val _dialog = MutableStateFlow(savedStateHandle.get<String>(KEY_DIALOG)?.let(::listsDialogFromJson))
     val dialog: StateFlow<ListsDialog?> = _dialog.asStateFlow()
 
     private val _events = Channel<ListsEvent>(Channel.BUFFERED)
     val events: Flow<ListsEvent> = _events.receiveAsFlow()
+
+    private val errorHandler = CoroutineExceptionHandler { _, _ -> _events.trySend(ListsEvent.ShowError) }
+    private var submitJob: Job? = null
 
     private val reload = MutableStateFlow(0)
 
@@ -57,20 +62,22 @@ class ListsViewModel(
 
     private fun onEditIntent(intent: ListsIntent) {
         when (intent) {
-            ListsIntent.CreateList -> _dialog.value = ListsDialog.Create
-            is ListsIntent.ConfirmCreate -> confirmCreate(intent.title)
-            is ListsIntent.RenameList -> _dialog.value = ListsDialog.Rename(intent.list)
-            is ListsIntent.ConfirmRename -> confirmRename(intent.title)
-            is ListsIntent.ChangeIcon -> _dialog.value = ListsDialog.IconSheet(intent.list)
-            is ListsIntent.SelectIcon -> closeDialog<ListsDialog.IconSheet> {
-                interactor.changeIcon(it.list.id, intent.icon)
+            ListsIntent.CreateList -> setDialog(ListsDialog.Create)
+            is ListsIntent.ConfirmCreate -> submit<ListsDialog.Create> { interactor.createList(intent.title) != null }
+            is ListsIntent.RenameList -> setDialog(ListsDialog.Rename(intent.list.id, intent.list.title))
+            is ListsIntent.ConfirmRename -> submit<ListsDialog.Rename> {
+                interactor.renameList(it.listId, intent.title)
             }
-            is ListsIntent.CopyList -> viewModelScope.launch { interactor.copyList(intent.list.id) }
-            is ListsIntent.DeleteList -> _dialog.value = ListsDialog.Delete(intent.list)
-            ListsIntent.ConfirmDelete -> closeDialog<ListsDialog.Delete> { interactor.deleteList(it.list.id) }
-            ListsIntent.DeleteAllLists -> _dialog.value = ListsDialog.DeleteAll
+            is ListsIntent.ChangeIcon -> setDialog(ListsDialog.IconSheet(intent.list.id, intent.list.icon))
+            is ListsIntent.SelectIcon -> closeDialog<ListsDialog.IconSheet> {
+                interactor.changeIcon(it.listId, intent.icon)
+            }
+            is ListsIntent.CopyList -> launchSafely { interactor.copyList(intent.list.id) }
+            is ListsIntent.DeleteList -> setDialog(ListsDialog.Delete(intent.list.id, intent.list.title))
+            ListsIntent.ConfirmDelete -> closeDialog<ListsDialog.Delete> { interactor.deleteList(it.listId) }
+            ListsIntent.DeleteAllLists -> setDialog(ListsDialog.DeleteAll)
             ListsIntent.ConfirmDeleteAll -> closeDialog<ListsDialog.DeleteAll> { interactor.deleteAllLists() }
-            ListsIntent.DismissDialog -> _dialog.value = null
+            ListsIntent.DismissDialog -> setDialog(null)
             else -> Unit
         }
     }
@@ -102,25 +109,31 @@ class ListsViewModel(
         savedStateHandle[KEY_SEARCH_QUERY] = query
     }
 
-    private fun confirmCreate(title: String) {
-        if (_dialog.value != ListsDialog.Create || title.isBlank()) return
-        _dialog.value = null
-        viewModelScope.launch { interactor.createList(title) }
-    }
-
-    private fun confirmRename(title: String) {
-        if (title.isBlank()) return
-        closeDialog<ListsDialog.Rename> { interactor.renameList(it.list.id, title) }
+    /** Диалог закрывается, только если интерактор принял ввод; повторное подтверждение до ответа игнорируется. */
+    private inline fun <reified T : ListsDialog> submit(crossinline action: suspend (T) -> Boolean) {
+        val dialog = _dialog.value as? T ?: return
+        if (submitJob?.isActive == true) return
+        submitJob = launchSafely {
+            if (action(dialog) && _dialog.value == dialog) setDialog(null)
+        }
     }
 
     private inline fun <reified T : ListsDialog> closeDialog(crossinline action: suspend (T) -> Unit) {
         val dialog = _dialog.value as? T ?: return
-        _dialog.value = null
-        viewModelScope.launch { action(dialog) }
+        setDialog(null)
+        launchSafely { action(dialog) }
+    }
+
+    private fun launchSafely(block: suspend () -> Unit): Job = viewModelScope.launch(errorHandler) { block() }
+
+    private fun setDialog(dialog: ListsDialog?) {
+        _dialog.value = dialog
+        savedStateHandle[KEY_DIALOG] = dialog?.toJson()
     }
 
     private companion object {
         const val KEY_SEARCH_QUERY = "search_query"
+        const val KEY_DIALOG = "dialog"
         const val SEARCH_DEBOUNCE_MS = 300L
         const val STOP_TIMEOUT_MS = 5_000L
     }

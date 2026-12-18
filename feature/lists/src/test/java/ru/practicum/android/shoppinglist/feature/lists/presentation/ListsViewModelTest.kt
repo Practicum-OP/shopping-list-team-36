@@ -2,6 +2,7 @@ package ru.practicum.android.shoppinglist.feature.lists.presentation
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -171,12 +172,40 @@ class ListsViewModelTest {
     }
 
     @Test
+    fun repeatedConfirmCreatesOneList() = runTest(dispatcher) {
+        val viewModel = subscribedViewModel()
+        val gate = CompletableDeferred<Unit>()
+        interactor.createGate = gate
+
+        viewModel.onIntent(ListsIntent.CreateList)
+        viewModel.onIntent(ListsIntent.ConfirmCreate("Продукты"))
+        viewModel.onIntent(ListsIntent.ConfirmCreate("Продукты"))
+        assertEquals(ListsDialog.Create, viewModel.dialog.value)
+        gate.complete(Unit)
+
+        assertNull(viewModel.dialog.value)
+        assertEquals(1, interactor.lists.value.size)
+    }
+
+    @Test
+    fun renameWithBlankTitleKeepsDialog() = runTest(dispatcher) {
+        val list = interactor.add("Продукты").single()
+        val viewModel = subscribedViewModel()
+
+        viewModel.onIntent(ListsIntent.RenameList(list))
+        viewModel.onIntent(ListsIntent.ConfirmRename("  "))
+
+        assertEquals(ListsDialog.Rename(list.id, "Продукты"), viewModel.dialog.value)
+        assertEquals("Продукты", interactor.lists.value.single().title)
+    }
+
+    @Test
     fun renameClosesDialogAndUpdatesList() = runTest(dispatcher) {
         val list = interactor.add("Продукты").single()
         val viewModel = subscribedViewModel()
 
         viewModel.onIntent(ListsIntent.RenameList(list))
-        assertEquals(ListsDialog.Rename(list), viewModel.dialog.value)
+        assertEquals(ListsDialog.Rename(list.id, "Продукты"), viewModel.dialog.value)
         viewModel.onIntent(ListsIntent.ConfirmRename("Дача"))
 
         assertNull(viewModel.dialog.value)
@@ -189,7 +218,7 @@ class ListsViewModelTest {
         val viewModel = subscribedViewModel()
 
         viewModel.onIntent(ListsIntent.ChangeIcon(list))
-        assertEquals(ListsDialog.IconSheet(list), viewModel.dialog.value)
+        assertEquals(ListsDialog.IconSheet(list.id, ListIcon.DEFAULT), viewModel.dialog.value)
         viewModel.onIntent(ListsIntent.SelectIcon(ListIcon.PETS))
 
         assertNull(viewModel.dialog.value)
@@ -233,6 +262,59 @@ class ListsViewModelTest {
     }
 
     @Test
+    fun databaseErrorSendsShowErrorEvent() = runTest(dispatcher) {
+        val list = interactor.add("Продукты").single()
+        interactor.failure = IllegalStateException("db")
+        val viewModel = subscribedViewModel()
+
+        viewModel.events.test {
+            viewModel.onIntent(ListsIntent.DeleteList(list))
+            viewModel.onIntent(ListsIntent.ConfirmDelete)
+            assertEquals(ListsEvent.ShowError, awaitItem())
+
+            viewModel.onIntent(ListsIntent.CopyList(list))
+            assertEquals(ListsEvent.ShowError, awaitItem())
+        }
+        assertEquals(listOf(list), interactor.lists.value)
+    }
+
+    @Test
+    fun failedCreateKeepsDialogAndSendsShowError() = runTest(dispatcher) {
+        interactor.failure = IllegalStateException("db")
+        val viewModel = subscribedViewModel()
+
+        viewModel.events.test {
+            viewModel.onIntent(ListsIntent.CreateList)
+            viewModel.onIntent(ListsIntent.ConfirmCreate("Продукты"))
+            assertEquals(ListsEvent.ShowError, awaitItem())
+        }
+        assertEquals(ListsDialog.Create, viewModel.dialog.value)
+    }
+
+    @Test
+    fun openDialogIsRestoredAfterProcessDeath() = runTest(dispatcher) {
+        val list = interactor.add("Продукты").single()
+        val handle = SavedStateHandle()
+        subscribedViewModel(handle).onIntent(ListsIntent.RenameList(list))
+
+        val restored = subscribedViewModel(handle.copy())
+
+        assertEquals(ListsDialog.Rename(list.id, "Продукты"), restored.dialog.value)
+        restored.onIntent(ListsIntent.ConfirmRename("Дача"))
+        assertEquals("Дача", interactor.lists.value.single().title)
+    }
+
+    @Test
+    fun closedDialogIsNotRestored() = runTest(dispatcher) {
+        val handle = SavedStateHandle()
+        val viewModel = subscribedViewModel(handle)
+        viewModel.onIntent(ListsIntent.DeleteAllLists)
+        viewModel.onIntent(ListsIntent.DismissDialog)
+
+        assertNull(subscribedViewModel(handle.copy()).dialog.value)
+    }
+
+    @Test
     fun openListSendsEvent() = runTest(dispatcher) {
         val viewModel = subscribedViewModel()
 
@@ -248,11 +330,16 @@ class ListsViewModelTest {
         return viewModel
     }
 
+    /** Новый SavedStateHandle с теми же значениями: так ViewModel видит состояние после смерти процесса. */
+    private fun SavedStateHandle.copy(): SavedStateHandle = SavedStateHandle(keys().associateWith { get<Any?>(it) })
+
     private class FakeListsInteractor : ListsInteractor {
         val lists = MutableStateFlow(emptyList<ShoppingList>())
         val searchQueries = mutableListOf<String>()
         val copiedIds = mutableListOf<Long>()
         var observeFlow: Flow<List<ShoppingList>>? = null
+        var failure: Exception? = null
+        var createGate: CompletableDeferred<Unit>? = null
         private var nextId = 1L
 
         fun add(vararg titles: String): List<ShoppingList> = titles.map { title ->
@@ -267,18 +354,28 @@ class ListsViewModelTest {
             return lists.map { all -> all.filter { it.title.contains(query, ignoreCase = true) } }
         }
 
-        override suspend fun createList(title: String): Long = add(title.trim()).single().id
+        override suspend fun createList(title: String): Long? {
+            failure?.let { throw it }
+            createGate?.await()
+            return if (title.isBlank()) null else add(title.trim()).single().id
+        }
 
-        override suspend fun renameList(listId: Long, title: String) = update(listId) { it.copy(title = title) }
+        override suspend fun renameList(listId: Long, title: String): Boolean {
+            if (title.isBlank()) return false
+            update(listId) { it.copy(title = title.trim()) }
+            return true
+        }
 
         override suspend fun changeIcon(listId: Long, icon: ListIcon) = update(listId) { it.copy(icon = icon) }
 
         override suspend fun copyList(listId: Long): Long {
+            failure?.let { throw it }
             copiedIds += listId
             return add(lists.value.first { it.id == listId }.title + " (Копия)").single().id
         }
 
         override suspend fun deleteList(listId: Long) {
+            failure?.let { throw it }
             lists.value = lists.value.filterNot { it.id == listId }
         }
 

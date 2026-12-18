@@ -16,15 +16,17 @@ internal class ListsInteractorImpl(
         return if (trimmed.isEmpty()) repository.observeLists() else repository.searchLists(trimmed)
     }
 
-    override suspend fun createList(title: String): Long {
+    override suspend fun createList(title: String): Long? {
         val trimmed = title.trim()
-        require(trimmed.isNotEmpty()) { "List title must not be blank" }
+        if (trimmed.isEmpty()) return null
         return repository.createList(trimmed, ListIcon.DEFAULT)
     }
 
-    override suspend fun renameList(listId: Long, title: String) {
+    override suspend fun renameList(listId: Long, title: String): Boolean {
         val trimmed = title.trim()
-        if (trimmed.isNotEmpty()) repository.renameList(listId, trimmed)
+        if (trimmed.isEmpty()) return false
+        repository.renameList(listId, trimmed)
+        return true
     }
 
     override suspend fun changeIcon(listId: Long, icon: ListIcon) {
