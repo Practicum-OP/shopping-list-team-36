@@ -10,4 +10,5 @@
 
     <!-- Описание иконок -->
     <string name="cd_back">Назад</string>
+    <string name="cd_fab_add">Добавить</string>
 </resources>
