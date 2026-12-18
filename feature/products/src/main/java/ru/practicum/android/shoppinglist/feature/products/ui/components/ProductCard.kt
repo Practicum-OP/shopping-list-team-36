@@ -263,5 +263,3 @@ private fun ProductDragHandle(modifier: Modifier = Modifier) {
         )
     }
 }
-
-
