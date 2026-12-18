@@ -2,12 +2,14 @@ package ru.practicum.android.shoppinglist.core.designsystem.component
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -19,6 +21,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import ru.practicum.android.shoppinglist.core.designsystem.R
 import ru.practicum.android.shoppinglist.core.designsystem.theme.Dimens
 import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListTheme
@@ -48,7 +51,6 @@ fun AppFab(
         shape = RoundedCornerShape(Dimens.fabCornerRadius),
         containerColor = containerColor,
         contentColor = contentColor,
-        elevation = FloatingActionButtonDefaults.elevation(),
     ) {
         Icon(
             painter = icon,
@@ -57,6 +59,20 @@ fun AppFab(
         )
     }
 }
+
+/**
+ * Полный нижний отступ под FAB для списков с учётом системной навигации.
+ *
+ * Использовать как единственный нижний отступ контента списка: не складывать
+ * с `navigationBarsPadding()` или нижним inset от `Scaffold`, чтобы не удвоить отступ.
+ * Уже поглощённые родителем insets не учитываются повторно; если экран использует
+ * `Scaffold`, применяй к контенту `consumeWindowInsets(innerPadding)`.
+ */
+@Composable
+fun fabListReservedHeight(): Dp =
+    Dimens.fabSize +
+        Dimens.fabMarginBottom +
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
 @Preview(name = "Light", showBackground = true, widthDp = 412)
 @Preview(name = "Dark", showBackground = true, widthDp = 412, uiMode = Configuration.UI_MODE_NIGHT_YES)

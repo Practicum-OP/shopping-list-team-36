@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ru.practicum.android.shoppinglist.core.designsystem.component.AppFab
+import ru.practicum.android.shoppinglist.core.designsystem.component.fabListReservedHeight
 import ru.practicum.android.shoppinglist.core.designsystem.theme.Dimens
 import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListTheme
 import ru.practicum.android.shoppinglist.feature.products.R
@@ -62,7 +64,8 @@ private const val EDITOR_SCRIM_ALPHA = 0.32f
  * @param onFabClick действие по нажатию на FAB.
  * @param onDismiss закрытие по нажатию на затемнение или системной кнопке «Назад».
  * @param modifier внешний модификатор.
- * @param sheet содержимое нижнего листа.
+ * @param sheet содержимое нижнего листа без собственного фона.
+ * Фон, скругление и отступ от системной навигации задаёт хост.
  */
 @Composable
 internal fun ProductEditorFabHost(
@@ -201,9 +204,24 @@ private fun EditorSheet(
         enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(),
         exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut(),
     ) {
-        // Перехватываем касания по пустым местам листа, чтобы они не доходили до scrim под ним.
-        Box(modifier = Modifier.pointerInput(Unit) {}) {
-            sheet()
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                // Перехватываем касания по пустым местам листа, чтобы они не доходили до scrim под ним.
+                .pointerInput(Unit) {},
+            shape = RoundedCornerShape(
+                topStart = Dimens.sheetCornerRadius,
+                topEnd = Dimens.sheetCornerRadius,
+            ),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding(),
+            ) {
+                sheet()
+            }
         }
     }
 }
@@ -268,7 +286,7 @@ private fun ProductEditorPreviewBackground(modifier: Modifier = Modifier) {
                 .padding(
                     start = Dimens.screenHorizontalPadding,
                     end = Dimens.screenHorizontalPadding,
-                    bottom = Dimens.fabListReservedHeight,
+                    bottom = fabListReservedHeight(),
                 ),
             shape = RoundedCornerShape(Dimens.cornerRadius),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -285,30 +303,21 @@ private fun ProductEditorPreviewBackground(modifier: Modifier = Modifier) {
 
 @Composable
 private fun ProductEditorPreviewSheet() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(
-            topStart = Dimens.sheetCornerRadius,
-            topEnd = Dimens.sheetCornerRadius,
-        ),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(Dimens.spacing24),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Dimens.spacing24),
-        ) {
-            Text(
-                text = stringResource(R.string.products_add_new_product),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = stringResource(R.string.products_product),
-                modifier = Modifier.padding(top = Dimens.spacing16),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Text(
+            text = stringResource(R.string.products_add_new_product),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = stringResource(R.string.products_product),
+            modifier = Modifier.padding(top = Dimens.spacing16),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
