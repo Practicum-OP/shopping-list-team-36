@@ -1,11 +1,11 @@
 package ru.practicum.android.shoppinglist.core.database.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import ru.practicum.android.shoppinglist.core.database.entity.ProductEntity
-import ru.practicum.android.shoppinglist.core.model.MeasureUnit
 
 @Dao
 interface ProductDao {
@@ -23,13 +23,12 @@ interface ProductDao {
     )
     fun observeByList(listId: Long): Flow<List<ProductEntity>>
 
-    /** Добавляет некупленный товар в конец списка. Возвращает id товара. */
-    @Query(
-        "INSERT INTO products (list_id, name, quantity, unit, is_bought, position) " +
-            "SELECT :listId, :name, :quantity, :unit, 0, COALESCE(MAX(position) + 1, 0) " +
-            "FROM products WHERE list_id = :listId",
-    )
-    suspend fun insert(listId: Long, name: String, quantity: Double, unit: MeasureUnit?): Long
+    /** Позиция после последнего товара списка, 0 для пустого списка. */
+    @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM products WHERE list_id = :listId")
+    suspend fun nextPosition(listId: Long): Int
+
+    @Insert
+    suspend fun insert(product: ProductEntity): Long
 
     @Update
     suspend fun update(product: ProductEntity)

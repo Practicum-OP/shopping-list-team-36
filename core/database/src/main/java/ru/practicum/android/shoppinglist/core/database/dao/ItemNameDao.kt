@@ -11,14 +11,9 @@ import ru.practicum.android.shoppinglist.core.database.entity.ItemNameEntity
 @Dao
 interface ItemNameDao {
 
+    /** Повтор уже сохранённого имени игнорируется. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertEntity(itemName: ItemNameEntity)
-
-    /** Запоминает имя без пробелов по краям. Пустое имя и повтор не сохраняются. */
-    suspend fun insert(name: String) {
-        val trimmed = name.trim()
-        if (trimmed.isNotEmpty()) insertEntity(ItemNameEntity(trimmed))
-    }
+    suspend fun insert(itemName: ItemNameEntity)
 
     /** Имена, содержащие [query] без учёта регистра: сначала начинающиеся с него, затем по алфавиту. */
     @Query(

@@ -43,31 +43,33 @@ class ProductDaoTest {
     @Test
     fun productIsSavedWithQuantityAndUnit() = runTest {
         val listId = insertList()
-        dao.insert(listId, name = "Молоко", quantity = 1.5, unit = MeasureUnit.LITER)
-        dao.insert(listId, name = "Хлеб", quantity = 1.0, unit = null)
+        val id = dao.insert(product(listId, name = "Молоко", quantity = 1.5, unit = MeasureUnit.LITER))
+        dao.insert(product(listId, name = "Хлеб", unit = null, isBought = true, position = 1))
 
         val (milk, bread) = products(listId)
+        assertEquals(id, milk.id)
         assertEquals("Молоко", milk.name)
         assertEquals(1.5, milk.quantity, 0.0)
         assertEquals(MeasureUnit.LITER, milk.unit)
         assertFalse(milk.isBought)
         assertEquals(null, bread.unit)
+        assertTrue(bread.isBought)
     }
 
     @Test
-    fun insertAppendsToEndOfList() = runTest {
+    fun nextPositionIsAfterLastProductOfThatList() = runTest {
         val listId = insertList()
-        val other = insertList()
-        add(other, "Сыр")
+        assertEquals(0, dao.nextPosition(listId))
 
-        val first = add(listId, "Молоко")
-        val second = add(listId, "Хлеб")
+        dao.insert(product(listId, position = 0))
+        dao.insert(product(listId, position = 4))
+        dao.insert(product(insertList(), position = 9))
 
-        assertEquals(listOf(first to 0, second to 1), products(listId).map { it.id to it.position })
+        assertEquals(5, dao.nextPosition(listId))
     }
 
     @Test
-    fun insertAfterDeletionKeepsPositionsUnique() = runTest {
+    fun nextPositionAfterDeletionKeepsPositionsUnique() = runTest {
         val listId = insertList()
         add(listId, "Молоко")
         val middle = add(listId, "Хлеб")
@@ -157,8 +159,8 @@ class ProductDaoTest {
         db.close()
         db = fileDatabase()
         val listId = db.listDao().insert(list(SortMode.MANUAL))
-        val apples = db.productDao().insert(listId, "Яблоки", quantity = 1.0, unit = null)
-        val bananas = db.productDao().insert(listId, "Бананы", quantity = 1.0, unit = null)
+        val apples = db.productDao().insert(product(listId, name = "Яблоки", position = 0))
+        val bananas = db.productDao().insert(product(listId, name = "Бананы", position = 1))
         db.productDao().updatePosition(listId, apples, 1)
         db.productDao().updatePosition(listId, bananas, 0)
         db.close()
@@ -226,7 +228,7 @@ class ProductDaoTest {
     fun copyProductsDuplicatesAllFieldsIntoTargetList() = runTest {
         val source = insertList()
         val target = insertList()
-        dao.insert(source, name = "Молоко", quantity = 1.5, unit = MeasureUnit.LITER)
+        dao.insert(product(source, name = "Молоко", quantity = 1.5, unit = MeasureUnit.LITER))
         dao.toggleBought(add(source, "Хлеб"))
 
         dao.copyProducts(sourceId = source, targetId = target)
@@ -256,8 +258,25 @@ class ProductDaoTest {
         createdAt = 0,
     )
 
+    /** Добавляет товар в конец списка. */
     private suspend fun add(listId: Long, name: String): Long =
-        dao.insert(listId, name, quantity = 1.0, unit = MeasureUnit.PIECE)
+        dao.insert(product(listId, name = name, position = dao.nextPosition(listId)))
+
+    private fun product(
+        listId: Long,
+        name: String = "Молоко",
+        quantity: Double = 1.0,
+        unit: MeasureUnit? = MeasureUnit.PIECE,
+        isBought: Boolean = false,
+        position: Int = 0,
+    ) = ProductEntity(
+        listId = listId,
+        name = name,
+        quantity = quantity,
+        unit = unit,
+        isBought = isBought,
+        position = position,
+    )
 
     private suspend fun products(listId: Long): List<ProductEntity> = dao.observeByList(listId).first()
 

@@ -8,12 +8,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import ru.practicum.android.shoppinglist.core.database.AppDatabase
+import ru.practicum.android.shoppinglist.core.database.entity.ItemNameEntity
 import ru.practicum.android.shoppinglist.core.database.entity.ListEntity
+import ru.practicum.android.shoppinglist.core.database.entity.ProductEntity
 import ru.practicum.android.shoppinglist.core.model.ListIcon
 import ru.practicum.android.shoppinglist.core.model.SortMode
 
@@ -37,18 +38,11 @@ class ItemNameDaoTest {
 
     @Test
     fun namesAccumulateWithoutDuplicates() = runTest {
-        dao.insert("Молоко")
-        dao.insert(" Молоко ")
-        dao.insert("Масло")
+        insert("Молоко")
+        insert("Молоко")
+        insert("Масло")
 
         assertEquals(listOf("Масло", "Молоко"), dao.search("м", LIMIT).first())
-    }
-
-    @Test
-    fun blankNameIsNotSaved() = runTest {
-        dao.insert("   ")
-
-        assertTrue(dao.search(" ", LIMIT).first().isEmpty())
     }
 
     @Test
@@ -56,8 +50,10 @@ class ItemNameDaoTest {
         val listId = db.listDao().insert(
             ListEntity(title = "Продукты", icon = ListIcon.DEFAULT, sortMode = SortMode.MANUAL, createdAt = 0),
         )
-        val productId = db.productDao().insert(listId, "Молоко", quantity = 1.0, unit = null)
-        dao.insert("Молоко")
+        val productId = db.productDao().insert(
+            ProductEntity(listId = listId, name = "Молоко", quantity = 1.0, unit = null, isBought = false, position = 0),
+        )
+        insert("Молоко")
 
         db.productDao().delete(productId)
 
@@ -66,9 +62,9 @@ class ItemNameDaoTest {
 
     @Test
     fun searchPutsPrefixMatchesFirst() = runTest {
-        dao.insert("Кокосовое молоко")
-        dao.insert("Молоко")
-        dao.insert("Хлеб")
+        insert("Кокосовое молоко")
+        insert("Молоко")
+        insert("Хлеб")
 
         assertEquals(listOf("Молоко", "Кокосовое молоко"), dao.search("МОЛ", LIMIT).first())
         assertEquals(listOf("Молоко"), dao.search("мол", limit = 1).first())
@@ -79,12 +75,14 @@ class ItemNameDaoTest {
         dao.search("хл", LIMIT).test {
             assertEquals(emptyList<String>(), awaitItem())
 
-            dao.insert("Хлеб")
+            insert("Хлеб")
             assertEquals(listOf("Хлеб"), awaitItem())
 
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    private suspend fun insert(name: String) = dao.insert(ItemNameEntity(name))
 
     private companion object {
         const val LIMIT = 10
