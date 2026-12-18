@@ -75,6 +75,18 @@ class ListDaoTest {
     }
 
     @Test
+    fun updateSortModeChangesOnlyThatList() = runTest {
+        val target = dao.insert(list(title = "Продукты", createdAt = 1))
+        val other = dao.insert(list(title = "Подарки", createdAt = 2))
+
+        dao.updateSortMode(target, SortMode.ALPHABET)
+
+        val modes = dao.observeAll().first().associate { it.id to it.sortMode }
+        assertEquals(SortMode.ALPHABET, modes[target])
+        assertEquals(SortMode.MANUAL, modes[other])
+    }
+
+    @Test
     fun deleteRemovesListAndItsProducts() = runTest {
         val removed = dao.insert(list(title = "Продукты", createdAt = 1))
         val kept = dao.insert(list(title = "Подарки", createdAt = 2))

@@ -7,6 +7,7 @@ import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 import ru.practicum.android.shoppinglist.core.database.entity.ListEntity
 import ru.practicum.android.shoppinglist.core.model.ListIcon
+import ru.practicum.android.shoppinglist.core.model.SortMode
 
 @Dao
 interface ListDao {
@@ -28,6 +29,9 @@ interface ListDao {
 
     @Query("UPDATE lists SET icon = :icon WHERE id = :id")
     suspend fun updateIcon(id: Long, icon: ListIcon)
+
+    @Query("UPDATE lists SET sort_mode = :sortMode WHERE id = :id")
+    suspend fun updateSortMode(id: Long, sortMode: SortMode)
 
     @Query("DELETE FROM lists WHERE id = :id")
     suspend fun delete(id: Long)
