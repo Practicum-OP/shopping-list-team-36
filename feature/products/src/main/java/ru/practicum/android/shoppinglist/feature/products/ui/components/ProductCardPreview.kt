@@ -27,10 +27,6 @@ private fun ProductCardPreview() {
                     product = product,
                     isSortMode = false,
                     onBoughtChange = {},
-                    canMoveUp = false,
-                    canMoveDown = false,
-                    onMoveUp = {},
-                    onMoveDown = {},
                 )
             }
         }
@@ -53,10 +49,8 @@ private fun ProductCardSortModePreview() {
                     product = product,
                     isSortMode = true,
                     onBoughtChange = {},
-                    canMoveUp = index > 0,
-                    canMoveDown = index < previewProducts.lastIndex,
-                    onMoveUp = {},
-                    onMoveDown = {},
+                    onMoveUp = if (index > 0) ({}) else null,
+                    onMoveDown = if (index < previewProducts.lastIndex) ({}) else null,
                     isDragging = product.id == DRAGGING_PREVIEW_ID,
                 )
             }

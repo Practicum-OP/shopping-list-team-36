@@ -1,6 +1,7 @@
 package ru.practicum.android.shoppinglist.feature.products.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,13 +13,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -61,27 +66,23 @@ private const val DRAGGED_SURFACE_ALPHA = 0.16f
  * @param dragHandleModifier модификатор для ручки перетаскивания.
  * @param isDragging признак перетаскивания: добавляет фон и тень
  * поднятой строки.
- * @param canMoveUp можно ли переместить товар выше по списку.
- * @param canMoveDown можно ли переместить товар ниже по списку.
- * @param onMoveUp действие «Переместить выше» для TalkBack.
- * @param onMoveDown действие «Переместить ниже» для TalkBack.
+ * @param onMoveUp действие «Переместить выше» для TalkBack;
+ * `null`, если действие недоступно.
+ * @param onMoveDown действие «Переместить ниже» для TalkBack;
+ * `null`, если действие недоступно.
  *
- * Параметры перемещения обязательны: вне режима сортировки
- * нужно передавать `canMoveUp = false`, `canMoveDown = false`
- * и пустые колбэки.
+ * Вне режима сортировки колбэки можно не передавать.
  */
 @Composable
 internal fun ProductCard(
     product: ProductCardUi,
     isSortMode: Boolean,
     onBoughtChange: (Boolean) -> Unit,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
     modifier: Modifier = Modifier,
     dragHandleModifier: Modifier = Modifier,
     isDragging: Boolean = false,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val cardModifier = Modifier.productCardSurface(
@@ -105,6 +106,7 @@ internal fun ProductCard(
         ) {
             ProductCheckbox(
                 isBought = product.isBought,
+                productName = product.name,
                 onBoughtChange = onBoughtChange,
             )
 
@@ -112,11 +114,8 @@ internal fun ProductCard(
                 name = product.name,
                 quantity = product.quantity,
                 isBought = product.isBought,
-                moveActionsEnabled = isSortMode,
-                canMoveUp = canMoveUp,
-                canMoveDown = canMoveDown,
-                onMoveUp = onMoveUp,
-                onMoveDown = onMoveDown,
+                onMoveUp = onMoveUp.takeIf { isSortMode },
+                onMoveDown = onMoveDown.takeIf { isSortMode },
                 modifier = Modifier.weight(1f),
             )
 
@@ -156,6 +155,7 @@ private fun Modifier.productCardSurface(
 @Composable
 private fun ProductCheckbox(
     isBought: Boolean,
+    productName: String,
     onBoughtChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -169,17 +169,17 @@ private fun ProductCheckbox(
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val description = stringResource(
-        if (isBought) R.string.products_cd_mark_unbought else R.string.products_cd_mark_bought,
-    )
+    val description = stringResource(R.string.products_cd_buy_product, productName)
+    val interactionSource = remember { MutableInteractionSource() }
 
     Box(
         modifier = modifier
             .size(Dimens.iconButtonSize)
+            .clip(CircleShape)
             .toggleable(
                 value = isBought,
-                interactionSource = null,
-                indication = null,
+                interactionSource = interactionSource,
+                indication = ripple(color = tint),
                 role = Role.Checkbox,
                 onValueChange = onBoughtChange,
             )
@@ -200,26 +200,28 @@ private fun ProductTextContent(
     name: String,
     quantity: String?,
     isBought: Boolean,
-    moveActionsEnabled: Boolean,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
+    onMoveUp: (() -> Unit)?,
+    onMoveDown: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val moveActions: List<CustomAccessibilityAction> = if (moveActionsEnabled) {
-        val moveUpLabel = stringResource(R.string.products_action_move_up)
-        val moveDownLabel = stringResource(R.string.products_action_move_down)
+    val moveDown = onMoveDown
+    val moveUpLabel = if (onMoveUp != null) stringResource(R.string.products_action_move_up) else null
+    val moveDownLabel = if (moveDown != null) {
+        stringResource(R.string.products_action_move_down)
+    } else {
+        null
+    }
+    val moveActions: List<CustomAccessibilityAction> = if (onMoveUp == null && moveDown == null) {
+        emptyList()
+    } else {
         buildList {
-            if (canMoveUp) {
+            if (onMoveUp != null && moveUpLabel != null) {
                 add(CustomAccessibilityAction(moveUpLabel) { onMoveUp(); true })
             }
-            if (canMoveDown) {
-                add(CustomAccessibilityAction(moveDownLabel) { onMoveDown(); true })
+            if (moveDown != null && moveDownLabel != null) {
+                add(CustomAccessibilityAction(moveDownLabel) { moveDown(); true })
             }
         }
-    } else {
-        emptyList()
     }
 
     Column(

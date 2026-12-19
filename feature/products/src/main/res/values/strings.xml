@@ -28,8 +28,7 @@
     <string name="products_cd_plus">Увеличить количество</string>
     <string name="products_cd_rename_product">Переименовать товар</string>
     <string name="products_cd_delete_product">Удалить товар</string>
-    <string name="products_cd_mark_bought">Отметить как купленный</string>
-    <string name="products_cd_mark_unbought">Снять отметку «куплено»</string>
+    <string name="products_cd_buy_product">Купить: %1$s</string>
 
     <!-- Сортировка перетаскиванием -->
     <string name="products_cd_reorder_handle">Изменить порядок товара</string>
