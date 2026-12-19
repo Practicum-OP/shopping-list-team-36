@@ -3,6 +3,7 @@ package ru.practicum.android.shoppinglist.feature.lists.ui
 import androidx.compose.runtime.Composable
 import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsDialog
 import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsIntent
+import ru.practicum.android.shoppinglist.feature.lists.ui.components.ChangeIconSheet
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.CreateListDialog
 
 /** Показывает открытый диалог экрана списков. Остальные диалоги добавятся в своих задачах. */
@@ -14,6 +15,11 @@ internal fun ListsDialogHost(
     when (dialog) {
         ListsDialog.Create -> CreateListDialog(
             onConfirm = { onIntent(ListsIntent.ConfirmCreate(it)) },
+            onDismiss = { onIntent(ListsIntent.DismissDialog) },
+        )
+        is ListsDialog.IconSheet -> ChangeIconSheet(
+            currentIcon = dialog.icon,
+            onSelect = { onIntent(ListsIntent.SelectIcon(it)) },
             onDismiss = { onIntent(ListsIntent.DismissDialog) },
         )
         else -> Unit
