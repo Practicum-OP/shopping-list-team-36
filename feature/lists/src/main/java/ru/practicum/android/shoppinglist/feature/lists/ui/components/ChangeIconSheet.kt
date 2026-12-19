@@ -5,10 +5,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -61,10 +65,14 @@ internal fun ChangeIconSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        // В альбомной ориентации лист выше экрана. Без этого он заходит под статус-бар,
+        // и Material добавляет над ручкой отступ на его высоту
+        modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
         sheetState = sheetState,
         sheetMaxWidth = sheetMaxWidth,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         dragHandle = { SheetDragHandle() },
+        contentWindowInsets = { WindowInsets.navigationBars },
     ) {
         IconGrid(
             currentIcon = currentIcon,
