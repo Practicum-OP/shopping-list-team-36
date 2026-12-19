@@ -31,3 +31,7 @@ sealed interface ProductsIntent {
         data class DeleteItem(val productId: Long) : Overlay
     }
 }
+
+sealed interface ProductsEvent {
+    data object ShowError : ProductsEvent
+}

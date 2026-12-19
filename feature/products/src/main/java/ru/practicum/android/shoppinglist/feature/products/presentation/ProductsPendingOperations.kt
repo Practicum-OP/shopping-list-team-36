@@ -47,10 +47,17 @@ internal class ProductsPendingOperations {
         }
 
         move?.let { pending ->
-            val appliedIds = loaded.sortedFor(SortMode.MANUAL)
-                .map { it.id }
-                .filter { it in pending.productIds }
-            if (appliedIds == pending.productIds) move = null
+            val existingIds = loaded.map { it.id }.toSet()
+            val pendingIds = pending.productIds.filter { it in existingIds }
+            if (pendingIds.isEmpty()) {
+                move = null
+            } else {
+                move = pending.copy(productIds = pendingIds)
+                val appliedIds = loaded.sortedFor(SortMode.MANUAL)
+                    .map { it.id }
+                    .filter { it in pendingIds }
+                if (appliedIds == pendingIds) move = null
+            }
         }
     }
 

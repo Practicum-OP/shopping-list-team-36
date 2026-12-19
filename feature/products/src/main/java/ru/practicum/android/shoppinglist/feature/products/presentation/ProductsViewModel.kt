@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,24 +12,38 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import ru.practicum.android.shoppinglist.feature.products.domain.interactor.ProductsInteractor
 import ru.practicum.android.shoppinglist.feature.products.navigation.ProductsRoute
 
+/**
+ * ViewModel экрана товаров.
+ *
+ * `listId` читается из `SavedStateHandle` по ключу `"listId"` — он совпадает
+ * с именем аргумента маршрута [ProductsRoute]. Если ключа нет, используется
+ * типобезопасное чтение через `savedStateHandle.toRoute<ProductsRoute>()`.
+ */
 class ProductsViewModel(
     private val interactor: ProductsInteractor,
     private val savedStateHandle: SavedStateHandle,
+    private val quantityFormatter: ProductsQuantityFormatter,
 ) : ViewModel() {
 
-    private val listId: Long = savedStateHandle.toRoute<ProductsRoute>().listId
+    private val listId: Long = savedStateHandle.get<Long>("listId")
+        ?: savedStateHandle.toRoute<ProductsRoute>().listId
 
     private val _events = Channel<ProductsEvent>(Channel.BUFFERED)
     val events: Flow<ProductsEvent> = _events.receiveAsFlow()
+
+    private val errorHandler = CoroutineExceptionHandler { _, _ ->
+        _events.trySend(ProductsEvent.ShowError)
+    }
 
     private val store = ProductsStateStore(
         listId = listId,
         interactor = interactor,
         scope = viewModelScope,
         savedStateHandle = savedStateHandle,
-        onFailure = { _events.trySend(ProductsEvent.ShowError) },
+        quantityFormatter = quantityFormatter,
+        errorHandler = errorHandler,
     )
-    val screenState: StateFlow<ProductsScreenState> = store.screenState
+    val uiState: StateFlow<ProductsUiState> = store.uiState
 
     private val formController = ProductsFormController(listId, interactor, store)
 
@@ -56,8 +71,8 @@ class ProductsViewModel(
 
     private fun toggleMenu() {
         val state = store.state
-        val canShowMenu = state.listState is ProductsUiState.Content ||
-            state.listState is ProductsUiState.Empty
+        val canShowMenu = state.listState is ProductsListState.Content ||
+            state.listState is ProductsListState.Empty
         if (!canShowMenu || state.form != ProductFormState.Closed) return
 
         store.update {
@@ -69,7 +84,7 @@ class ProductsViewModel(
     }
 
     private fun openDeleteDialog(target: DeleteDialogState) {
-        if (store.state.listState !is ProductsUiState.Content) return
+        if (store.state.listState !is ProductsListState.Content) return
 
         store.formVersion++
         store.update {
@@ -108,6 +123,6 @@ class ProductsViewModel(
     ) {
         val dialog = store.state.dialog as? T ?: return
         setDialog(DeleteDialogState.None)
-        store.launch { action(dialog) }
+        store.launchSafely { action(dialog) }
     }
 }

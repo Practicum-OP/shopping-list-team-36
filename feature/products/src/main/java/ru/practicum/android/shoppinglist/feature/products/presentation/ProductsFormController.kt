@@ -36,8 +36,11 @@ internal class ProductsFormController(
     }
 
     private fun openEditForm(productId: Long) {
-        val content = store.state.listState as? ProductsUiState.Content ?: return
-        val product = content.items.firstOrNull { it.id == productId } ?: return
+        val content = store.state.listState as? ProductsListState.Content ?: return
+        val product = content.items
+            .firstOrNull { it.id == productId }
+            ?.let { item -> store.products?.firstOrNull { it.id == item.id } }
+            ?: return
 
         store.formVersion++
         store.update {
@@ -78,7 +81,7 @@ internal class ProductsFormController(
     private fun saveNew(form: ProductFormState.Add, version: Long) {
         val quantity = form.draft.parseQuantity() ?: return
 
-        saveJob = store.launch {
+        saveJob = store.launchSafely {
             val id = interactor.addProduct(
                 listId = listId,
                 name = form.draft.name,
@@ -92,9 +95,7 @@ internal class ProductsFormController(
     }
 
     private fun saveEdit(form: ProductFormState.Edit, version: Long) {
-        val original = (store.state.listState as? ProductsUiState.Content)
-            ?.items
-            ?.firstOrNull { it.id == form.itemId }
+        val original = store.products?.firstOrNull { it.id == form.itemId }
 
         if (original == null) {
             close()
@@ -108,7 +109,7 @@ internal class ProductsFormController(
             unit = form.draft.unit,
         )
 
-        saveJob = store.launch {
+        saveJob = store.launchSafely {
             if (interactor.updateProduct(updated)) {
                 closeIfCurrent(version)
             }

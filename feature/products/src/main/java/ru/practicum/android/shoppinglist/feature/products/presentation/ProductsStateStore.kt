@@ -1,6 +1,9 @@
 package ru.practicum.android.shoppinglist.feature.products.presentation
 
 import androidx.lifecycle.SavedStateHandle
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -24,23 +27,29 @@ internal class ProductsStateStore(
     private val interactor: ProductsInteractor,
     private val scope: CoroutineScope,
     private val savedStateHandle: SavedStateHandle,
-    private val onFailure: (Throwable) -> Unit,
+    private val quantityFormatter: ProductsQuantityFormatter,
+    private val errorHandler: CoroutineExceptionHandler,
 ) {
 
-    private val _screenState = MutableStateFlow(restoreProductsScreenState(savedStateHandle))
-    val screenState: StateFlow<ProductsScreenState> = _screenState.asStateFlow()
-    val state: ProductsScreenState
-        get() = _screenState.value
+    private val _uiState = MutableStateFlow(restoreProductsUiState(savedStateHandle))
+    val uiState: StateFlow<ProductsUiState> = _uiState.asStateFlow()
+    val state: ProductsUiState
+        get() = _uiState.value
 
     private val reload = MutableStateFlow(0)
 
-    private var list: ShoppingList? = null
+    var list: ShoppingList? = null
+        private set
     private var isListLoaded = false
-    private var isLoadFailed = false
+    var isLoadFailed = false
+        private set
 
     /** Последний снимок товаров из Room; оптимистичные операции накладываются на него в [render]. */
-    private var products: List<Product>? = null
+    var products: List<Product>? = null
+        private set
     private var pendingSortMode: SortMode? = null
+    private var pendingSortOperationId: Long? = null
+    private var nextSortOperationId = 0L
     private val pending = ProductsPendingOperations()
 
     var formVersion = 0L
@@ -59,25 +68,26 @@ internal class ProductsStateStore(
         }
     }
 
-    fun update(transform: (ProductsScreenState) -> ProductsScreenState) {
-        _screenState.update(transform)
-        persistProductsOverlays(savedStateHandle, _screenState.value)
+    fun update(transform: (ProductsUiState) -> ProductsUiState) {
+        _uiState.update(transform)
+        persistProductsOverlays(savedStateHandle, _uiState.value)
     }
 
     /** Заново подписывается на данные после ошибки загрузки. */
     fun retry() {
-        if (state.listState !is ProductsUiState.Error) return
+        if (state.listState !is ProductsListState.Error) return
 
         isLoadFailed = false
         isListLoaded = false
         list = null
         products = null
         pendingSortMode = null
+        pendingSortOperationId = null
         pending.clear()
         formVersion++
         update {
             it.copy(
-                listState = ProductsUiState.Loading,
+                listState = ProductsListState.Loading,
                 form = ProductFormState.Closed,
                 isMenuOpen = false,
                 dialog = DeleteDialogState.None,
@@ -92,16 +102,19 @@ internal class ProductsStateStore(
         val currentList = list
         val loadedProducts = products
         val nextListState = if (currentList == null) {
-            ProductsUiState.Error
+            ProductsListState.Error
         } else if (loadedProducts == null) {
             null
         } else {
             val sortMode = pendingSortMode ?: currentList.sortMode
             val ordered = pending.apply(loadedProducts).sortedFor(sortMode)
             if (ordered.isEmpty()) {
-                ProductsUiState.Empty(sortMode = sortMode)
+                ProductsListState.Empty(sortMode = sortMode)
             } else {
-                ProductsUiState.Content(items = ordered, sortMode = sortMode)
+                ProductsListState.Content(
+                    items = ordered.map { it.toProductCardUi(quantityFormatter) },
+                    sortMode = sortMode,
+                )
             }
         }
 
@@ -110,20 +123,23 @@ internal class ProductsStateStore(
                 it.copy(
                     listState = nextListState,
                     isMenuOpen = it.isMenuOpen &&
-                        (nextListState is ProductsUiState.Content || nextListState is ProductsUiState.Empty),
+                        (nextListState is ProductsListState.Content || nextListState is ProductsListState.Empty),
                 )
             }
         }
     }
 
-    fun launch(
+    fun launchSafely(
         onError: () -> Unit = {},
         block: suspend () -> Unit,
-    ): Job = scope.launchWithErrorHandling(
-        onFailure = onFailure,
-        onError = onError,
-        block = block,
-    )
+    ): Job = scope.launch(errorHandler) {
+        runCatching { block() }
+            .onFailure { error ->
+                if (error is CancellationException) throw error
+                onError()
+                throw error
+            }
+    }
 
     fun handleListIntent(intent: ProductsIntent.ListAction) {
         when (intent) {
@@ -134,13 +150,13 @@ internal class ProductsStateStore(
     }
 
     private fun toggleBought(productId: Long) {
-        val content = state.listState as? ProductsUiState.Content
+        val content = state.listState as? ProductsListState.Content
         val product = content?.items?.firstOrNull { it.id == productId }
         if (product != null) {
             val newValue = !product.isBought
             val operationId = pending.toggleBought(productId, newValue)
             render()
-            launch(
+            launchSafely(
                 onError = {
                     if (pending.clearBought(productId, operationId)) render()
                 },
@@ -153,20 +169,22 @@ internal class ProductsStateStore(
     private fun changeSortMode(sortMode: SortMode) {
         update { it.copy(isMenuOpen = false) }
         val currentSortMode = when (val listState = state.listState) {
-            is ProductsUiState.Content -> listState.sortMode
-            is ProductsUiState.Empty -> listState.sortMode
+            is ProductsListState.Content -> listState.sortMode
+            is ProductsListState.Empty -> listState.sortMode
             else -> return
         }
         if (currentSortMode == sortMode) return
 
-        val previousPendingSortMode = pendingSortMode
+        val operationId = ++nextSortOperationId
         pendingSortMode = sortMode
+        pendingSortOperationId = operationId
         render()
 
-        launch(
+        launchSafely(
             onError = {
-                if (pendingSortMode == sortMode) {
-                    pendingSortMode = previousPendingSortMode
+                if (pendingSortOperationId == operationId) {
+                    pendingSortMode = null
+                    pendingSortOperationId = null
                     render()
                 }
             },
@@ -177,7 +195,7 @@ internal class ProductsStateStore(
 
     /** Перемещение приходит один раз на drop; UI держит локальный порядок во время перетаскивания. */
     private fun move(from: Int, to: Int) {
-        val content = state.listState as? ProductsUiState.Content ?: return
+        val content = state.listState as? ProductsListState.Content ?: return
         val isManualSort = content.sortMode == SortMode.MANUAL
         val areIndicesValid = from in content.items.indices &&
             to in content.items.indices &&
@@ -190,7 +208,7 @@ internal class ProductsStateStore(
         val operationId = pending.move(productIds)
         render()
 
-        launch(
+        launchSafely(
             onError = {
                 if (pending.clearMove(operationId)) render()
             },
@@ -207,6 +225,7 @@ internal class ProductsStateStore(
 
         if (valueList == null) {
             pendingSortMode = null
+            pendingSortOperationId = null
             pending.clear()
             formVersion++
             update {
@@ -218,6 +237,7 @@ internal class ProductsStateStore(
             }
         } else if (pendingSortMode == valueList.sortMode) {
             pendingSortMode = null
+            pendingSortOperationId = null
         }
         render()
     }
@@ -228,17 +248,18 @@ internal class ProductsStateStore(
         list = null
         products = null
         pendingSortMode = null
+        pendingSortOperationId = null
         pending.clear()
         formVersion++
         update {
             it.copy(
-                listState = ProductsUiState.Error,
+                listState = ProductsListState.Error,
                 form = ProductFormState.Closed,
                 isMenuOpen = false,
                 dialog = DeleteDialogState.None,
             )
         }
-        onFailure(error)
+        errorHandler.handleException(EmptyCoroutineContext, error)
     }
 
     private data class LoadedData(
