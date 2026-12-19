@@ -1,0 +1,21 @@
+package ru.practicum.android.shoppinglist.feature.lists.ui
+
+import androidx.compose.runtime.Composable
+import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsDialog
+import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsIntent
+import ru.practicum.android.shoppinglist.feature.lists.ui.components.CreateListDialog
+
+/** Показывает открытый диалог экрана списков. Остальные диалоги добавятся в своих задачах. */
+@Composable
+internal fun ListsDialogHost(
+    dialog: ListsDialog?,
+    onIntent: (ListsIntent) -> Unit,
+) {
+    when (dialog) {
+        ListsDialog.Create -> CreateListDialog(
+            onConfirm = { onIntent(ListsIntent.ConfirmCreate(it)) },
+            onDismiss = { onIntent(ListsIntent.DismissDialog) },
+        )
+        else -> Unit
+    }
+}
