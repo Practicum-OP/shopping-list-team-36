@@ -14,7 +14,6 @@ import ru.practicum.android.shoppinglist.core.model.Product
 import ru.practicum.android.shoppinglist.core.model.ShoppingList
 import ru.practicum.android.shoppinglist.core.model.SortMode
 import ru.practicum.android.shoppinglist.feature.products.data.mapper.toDomain
-import ru.practicum.android.shoppinglist.feature.products.data.mapper.toEntity
 import ru.practicum.android.shoppinglist.feature.products.domain.repository.ProductsRepository
 
 internal class ProductsRepositoryImpl(
@@ -53,12 +52,17 @@ internal class ProductsRepositoryImpl(
         productId
     }
 
-    override suspend fun updateProduct(product: Product): Boolean = database.withTransaction {
-        val updatedRows = productDao.update(product.toEntity())
+    override suspend fun updateProduct(
+        id: Long,
+        name: String,
+        quantity: Double,
+        unit: MeasureUnit?,
+    ): Boolean = database.withTransaction {
+        val updatedRows = productDao.update(id, name, quantity, unit)
         if (updatedRows == 0) {
             return@withTransaction false
         }
-        itemNameDao.insert(ItemNameEntity(product.name))
+        itemNameDao.insert(ItemNameEntity(name))
         true
     }
 
@@ -82,6 +86,7 @@ internal class ProductsRepositoryImpl(
         listDao.updateSortMode(listId, sortMode)
     }
 
+    /** [productIds] — полный порядок всех товаров списка, включая купленные; см. [ProductsRepository.updateOrder]. */
     override suspend fun updateOrder(listId: Long, productIds: List<Long>) {
         database.withTransaction {
             productIds.forEachIndexed { index, productId ->

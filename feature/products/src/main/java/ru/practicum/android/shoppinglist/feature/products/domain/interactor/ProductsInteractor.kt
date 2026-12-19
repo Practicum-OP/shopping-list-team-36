@@ -28,5 +28,13 @@ interface ProductsInteractor {
     suspend fun deleteAllProducts(listId: Long)
     suspend fun deleteBoughtProducts(listId: Long)
     suspend fun setSortMode(listId: Long, sortMode: SortMode)
+
+    /**
+     * Задаёт ручной порядок товаров списка: товар с `productIds[i]` получает позицию `i`.
+     *
+     * [productIds] должен содержать полный упорядоченный список id всех товаров списка,
+     * включая купленные, без дублей. Если список неполный, позиции не переданных товаров
+     * не меняются и могут совпасть с новыми — порядок станет неоднозначным.
+     */
     suspend fun updateOrder(listId: Long, productIds: List<Long>)
 }

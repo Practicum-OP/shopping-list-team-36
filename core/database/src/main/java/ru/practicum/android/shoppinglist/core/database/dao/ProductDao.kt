@@ -3,9 +3,9 @@ package ru.practicum.android.shoppinglist.core.database.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
-import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import ru.practicum.android.shoppinglist.core.database.entity.ProductEntity
+import ru.practicum.android.shoppinglist.core.model.MeasureUnit
 
 @Dao
 interface ProductDao {
@@ -29,8 +29,12 @@ interface ProductDao {
     @Insert
     suspend fun insert(product: ProductEntity): Long
 
-    @Update
-    suspend fun update(product: ProductEntity): Int
+    /**
+     * Меняет только имя, количество и единицу товара. Список, позиция и отметка
+     * «куплено» сохраняются. Возвращает число изменённых строк: 0, если товара нет.
+     */
+    @Query("UPDATE products SET name = :name, quantity = :quantity, unit = :unit WHERE id = :id")
+    suspend fun update(id: Long, name: String, quantity: Double, unit: MeasureUnit?): Int
 
     @Query("UPDATE products SET position = :position WHERE id = :itemId AND list_id = :listId")
     suspend fun updatePosition(listId: Long, itemId: Long, position: Int)

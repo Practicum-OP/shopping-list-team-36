@@ -97,7 +97,10 @@ class ProductsRepositoryImplTest {
         val product = addProduct(listId, "Молоко")
 
         val updated = repository.updateProduct(
-            product.copy(name = "Кефир", quantity = 2.0, unit = MeasureUnit.LITER),
+            id = product.id,
+            name = "Кефир",
+            quantity = 2.0,
+            unit = MeasureUnit.LITER,
         )
 
         assertTrue(updated)
@@ -116,20 +119,36 @@ class ProductsRepositoryImplTest {
 
     @Test
     fun updateMissingProductReturnsFalseAndDoesNotSaveSuggestion() = runTest {
-        val listId = insertList()
-        val missing = Product(
-            id = MISSING_ID,
-            listId = listId,
-            name = "Призрак",
-            quantity = 1.0,
-            unit = null,
-            isBought = false,
-            position = 0,
-        )
+        insertList()
 
-        assertFalse(repository.updateProduct(missing))
+        assertFalse(repository.updateProduct(MISSING_ID, "Призрак", 1.0, null))
 
         assertTrue(db.itemNameDao().search("призрак", SUGGESTIONS_LIMIT).first().isEmpty())
+    }
+
+    @Test
+    fun updateProductKeepsListPositionAndBoughtFlag() = runTest {
+        val listId = insertList()
+        val otherListId = insertList(title = "Дом")
+        val milk = addProduct(listId, "Молоко")
+        val bread = addProduct(listId, "Хлеб")
+        repository.setBought(milk.id, true)
+        repository.updateOrder(listId, listOf(bread.id, milk.id))
+
+        assertTrue(repository.updateProduct(milk.id, "Кефир", 2.0, MeasureUnit.LITER))
+
+        val saved = repository.observeProducts(listId).first().single { it.id == milk.id }
+        assertEquals("Кефир", saved.name)
+        assertEquals(2.0, saved.quantity, 0.0)
+        assertEquals(MeasureUnit.LITER, saved.unit)
+        assertEquals(listId, saved.listId)
+        assertEquals(1, saved.position)
+        assertTrue(saved.isBought)
+        assertTrue(repository.observeProducts(otherListId).first().isEmpty())
+        assertEquals(
+            listOf("Хлеб", "Кефир"),
+            repository.observeProducts(listId).first().map { it.name },
+        )
     }
 
     @Test

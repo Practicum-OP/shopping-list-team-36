@@ -21,16 +21,20 @@ internal class ProductsInteractorImpl(
         quantity: Double,
         unit: MeasureUnit?,
     ): Long? {
-        val trimmedName = name.trim()
-        if (trimmedName.isEmpty() || !quantity.isFinite() || quantity <= 0) return null
-        return repository.addProduct(listId, trimmedName, quantity, unit)
+        val input = validateInput(name, quantity) ?: return null
+        return repository.addProduct(listId, input.name, input.quantity, unit)
     }
 
     override suspend fun updateProduct(product: Product): Boolean {
-        val trimmedName = product.name.trim()
-        val isValid = trimmedName.isNotEmpty() && product.quantity.isFinite() && product.quantity > 0
-        return isValid && repository.updateProduct(product.copy(name = trimmedName))
+        val input = validateInput(product.name, product.quantity) ?: return false
+        return repository.updateProduct(
+            id = product.id,
+            name = input.name,
+            quantity = input.quantity,
+            unit = product.unit,
+        )
     }
+
 
     override suspend fun setBought(productId: Long, isBought: Boolean) {
         repository.setBought(productId, isBought)
@@ -56,3 +60,15 @@ internal class ProductsInteractorImpl(
         repository.updateOrder(listId, productIds)
     }
 }
+
+/**
+ * Проверяет имя и количество и возвращает нормализованные значения.
+ * null — имя пустое/из пробелов либо количество не положительное или не конечное.
+ */
+private fun validateInput(name: String, quantity: Double): ProductInput? {
+    val trimmedName = name.trim()
+    val isValid = trimmedName.isNotEmpty() && quantity.isFinite() && quantity > 0
+    return if (isValid) ProductInput(trimmedName, quantity) else null
+}
+
+private data class ProductInput(val name: String, val quantity: Double)
