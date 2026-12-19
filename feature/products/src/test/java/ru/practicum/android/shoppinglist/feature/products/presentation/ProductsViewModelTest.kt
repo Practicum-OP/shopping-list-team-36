@@ -32,6 +32,7 @@ import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsU
 import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsUiState.Loading
 
 private const val LIST_ID = 10L
+private const val ROUTE_LIST_ID_KEY = "listId"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class ProductsViewModelTestBase {
@@ -51,7 +52,12 @@ abstract class ProductsViewModelTestBase {
 
     protected fun viewModel(
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
-    ): ProductsViewModel = ProductsViewModel(LIST_ID, interactor, savedStateHandle)
+    ): ProductsViewModel {
+        if (!savedStateHandle.contains(ROUTE_LIST_ID_KEY)) {
+            savedStateHandle[ROUTE_LIST_ID_KEY] = LIST_ID
+        }
+        return ProductsViewModel(interactor, savedStateHandle)
+    }
 
     /** Новый SavedStateHandle с теми же значениями: так ViewModel видит состояние после смерти процесса. */
     protected fun SavedStateHandle.copy(): SavedStateHandle =
@@ -312,6 +318,42 @@ class ProductsViewModelTest : ProductsViewModelTestBase() {
     }
 
     @Test
+    fun retryAfterListLoadErrorResubscribesAndRecovers() = runTest(dispatcher) {
+        var shouldFail = true
+        interactor.listSource = flow<ShoppingList?> {
+            if (shouldFail) error("db")
+            emit(shoppingList())
+        }
+        val viewModel = viewModel()
+        advanceTimeBy(5_000)
+        assertEquals(Error, viewModel.screenState.value.listState)
+
+        shouldFail = false
+        viewModel.onIntent(ProductsIntent.Retry)
+        advanceTimeBy(1)
+
+        assertEquals(Empty(SortMode.MANUAL), viewModel.screenState.value.listState)
+    }
+
+    @Test
+    fun retryAfterProductsLoadErrorResubscribesAndRecovers() = runTest(dispatcher) {
+        var shouldFail = true
+        interactor.productsSource = flow<List<Product>> {
+            if (shouldFail) error("db")
+            emit(emptyList())
+        }
+        val viewModel = viewModel()
+        advanceTimeBy(5_000)
+        assertEquals(Error, viewModel.screenState.value.listState)
+
+        shouldFail = false
+        viewModel.onIntent(ProductsIntent.Retry)
+        advanceTimeBy(1)
+
+        assertEquals(Empty(SortMode.MANUAL), viewModel.screenState.value.listState)
+    }
+
+    @Test
     fun addClickIsIgnoredAfterLoadError() = runTest(dispatcher) {
         interactor.productsSource = flow<List<Product>> {
             error("db")
@@ -333,7 +375,7 @@ class ProductsViewModelTest : ProductsViewModelTestBase() {
         viewModel.onIntent(ProductsIntent.Overlay.MenuClick)
         assertTrue(viewModel.screenState.value.isMenuOpen)
 
-        viewModel.onIntent(ProductsIntent.List.SortModeChange(sortMode = SortMode.ALPHABET))
+        viewModel.onIntent(ProductsIntent.ListAction.SortModeChange(sortMode = SortMode.ALPHABET))
 
         assertFalse(viewModel.screenState.value.isMenuOpen)
         assertEquals(Empty(SortMode.ALPHABET), viewModel.screenState.value.listState)
@@ -387,13 +429,38 @@ class ProductsViewModelListTest : ProductsViewModelTestBase() {
         val gate = CompletableDeferred<Unit>()
         interactor.setBoughtGate = gate
 
-        viewModel.onIntent(ProductsIntent.List.ToggleBought(productId = 1L))
+        viewModel.onIntent(ProductsIntent.ListAction.ToggleBought(productId = 1L))
 
         val changed = viewModel.screenState.value.listState as Content
         assertTrue(changed.items.first { it.id == 1L }.isBought)
         assertEquals(listOf(1L, 2L), changed.items.map { it.id })
         assertEquals(listOf(1L to true), interactor.boughtCalls)
 
+        gate.complete(Unit)
+
+        val saved = viewModel.screenState.value.listState as Content
+        assertTrue(saved.items.first { it.id == 1L }.isBought)
+    }
+
+    @Test
+    fun roomEmissionDuringToggleKeepsOptimisticValue() = runTest(dispatcher) {
+        interactor.seed(
+            product(id = 1L, name = "Яблоки", position = 0),
+            product(id = 2L, name = "Молоко", position = 1),
+        )
+        val viewModel = viewModel()
+        val gate = CompletableDeferred<Unit>()
+        interactor.setBoughtGate = gate
+
+        viewModel.onIntent(ProductsIntent.ListAction.ToggleBought(productId = 1L))
+        assertTrue((viewModel.screenState.value.listState as Content).items.first { it.id == 1L }.isBought)
+
+        interactor.products.value = interactor.products.value.map { product ->
+            if (product.id == 2L) product.copy(name = "Молоко свежее") else product
+        }
+
+        val duringSave = viewModel.screenState.value.listState as Content
+        assertTrue(duringSave.items.first { it.id == 1L }.isBought)
         gate.complete(Unit)
 
         val saved = viewModel.screenState.value.listState as Content
@@ -412,7 +479,7 @@ class ProductsViewModelListTest : ProductsViewModelTestBase() {
         val gate = CompletableDeferred<Unit>()
         interactor.setSortModeGate = gate
 
-        viewModel.onIntent(ProductsIntent.List.SortModeChange(sortMode = SortMode.ALPHABET))
+        viewModel.onIntent(ProductsIntent.ListAction.SortModeChange(sortMode = SortMode.ALPHABET))
 
         val content = viewModel.screenState.value.listState as Content
         assertEquals(SortMode.ALPHABET, content.sortMode)
@@ -433,7 +500,7 @@ class ProductsViewModelListTest : ProductsViewModelTestBase() {
         val viewModel = viewModel()
         viewModel.onIntent(ProductsIntent.Overlay.MenuClick)
 
-        viewModel.onIntent(ProductsIntent.List.SortModeChange(sortMode = SortMode.MANUAL))
+        viewModel.onIntent(ProductsIntent.ListAction.SortModeChange(sortMode = SortMode.MANUAL))
 
         assertFalse(viewModel.screenState.value.isMenuOpen)
         assertTrue(interactor.sortModeCalls.isEmpty())
@@ -448,7 +515,7 @@ class ProductsViewModelListTest : ProductsViewModelTestBase() {
             product(id = 4L, name = "Сыр", position = 3),
         )
         val first = viewModel()
-        first.onIntent(ProductsIntent.List.SortModeChange(sortMode = SortMode.ALPHABET))
+        first.onIntent(ProductsIntent.ListAction.SortModeChange(sortMode = SortMode.ALPHABET))
 
         val restored = viewModel().screenState.value.listState as Content
 
@@ -471,7 +538,7 @@ class ProductsViewModelListTest : ProductsViewModelTestBase() {
         val gate = CompletableDeferred<Unit>()
         interactor.updateOrderGate = gate
 
-        viewModel.onIntent(ProductsIntent.List.Move(from = 3, to = 0))
+        viewModel.onIntent(ProductsIntent.ListAction.Move(from = 3, to = 0))
 
         val content = viewModel.screenState.value.listState as Content
         assertEquals(
@@ -491,6 +558,37 @@ class ProductsViewModelListTest : ProductsViewModelTestBase() {
     }
 
     @Test
+    fun roomEmissionDuringMoveKeepsOptimisticOrder() = runTest(dispatcher) {
+        interactor.seed(
+            product(id = 1L, name = "Яблоки", position = 0),
+            product(id = 2L, name = "Яйца", position = 1),
+            product(id = 3L, name = "Молоко", position = 2),
+            product(id = 4L, name = "Сыр", position = 3),
+        )
+        val viewModel = viewModel()
+        val gate = CompletableDeferred<Unit>()
+        interactor.updateOrderGate = gate
+
+        viewModel.onIntent(ProductsIntent.ListAction.Move(from = 3, to = 0))
+        interactor.products.value = interactor.products.value.map { product ->
+            if (product.id == 1L) product.copy(name = "Яблоки зелёные") else product
+        }
+
+        val duringSave = viewModel.screenState.value.listState as Content
+        assertEquals(
+            listOf("Сыр", "Яблоки зелёные", "Яйца", "Молоко"),
+            duringSave.items.map { it.name },
+        )
+        gate.complete(Unit)
+
+        val saved = viewModel.screenState.value.listState as Content
+        assertEquals(
+            listOf("Сыр", "Яблоки зелёные", "Яйца", "Молоко"),
+            saved.items.map { it.name },
+        )
+    }
+
+    @Test
     fun moveIsIgnoredInAlphabeticalModeAndForInvalidIndices() = runTest(dispatcher) {
         interactor.list.value = shoppingList(SortMode.ALPHABET)
         interactor.seed(
@@ -500,7 +598,7 @@ class ProductsViewModelListTest : ProductsViewModelTestBase() {
         )
         val viewModel = viewModel()
 
-        viewModel.onIntent(ProductsIntent.List.Move(from = 0, to = 2))
+        viewModel.onIntent(ProductsIntent.ListAction.Move(from = 0, to = 2))
 
         assertTrue(interactor.orderCalls.isEmpty())
         assertEquals(
@@ -508,12 +606,12 @@ class ProductsViewModelListTest : ProductsViewModelTestBase() {
             (viewModel.screenState.value.listState as Content).items.map { it.name },
         )
 
-        viewModel.onIntent(ProductsIntent.List.SortModeChange(sortMode = SortMode.MANUAL))
+        viewModel.onIntent(ProductsIntent.ListAction.SortModeChange(sortMode = SortMode.MANUAL))
         val before = (viewModel.screenState.value.listState as Content).items.map { it.name }
 
-        viewModel.onIntent(ProductsIntent.List.Move(from = 0, to = 0))
-        viewModel.onIntent(ProductsIntent.List.Move(from = -1, to = 1))
-        viewModel.onIntent(ProductsIntent.List.Move(from = 0, to = 99))
+        viewModel.onIntent(ProductsIntent.ListAction.Move(from = 0, to = 0))
+        viewModel.onIntent(ProductsIntent.ListAction.Move(from = -1, to = 1))
+        viewModel.onIntent(ProductsIntent.ListAction.Move(from = 0, to = 99))
 
         assertTrue(interactor.orderCalls.isEmpty())
         assertEquals(before, (viewModel.screenState.value.listState as Content).items.map { it.name })
@@ -526,7 +624,7 @@ class ProductsViewModelListTest : ProductsViewModelTestBase() {
         val viewModel = viewModel()
 
         viewModel.events.test {
-            viewModel.onIntent(ProductsIntent.List.ToggleBought(productId = 1L))
+            viewModel.onIntent(ProductsIntent.ListAction.ToggleBought(productId = 1L))
             assertEquals(ProductsEvent.ShowError, awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
@@ -545,7 +643,7 @@ class ProductsViewModelListTest : ProductsViewModelTestBase() {
         val viewModel = viewModel()
 
         viewModel.events.test {
-            viewModel.onIntent(ProductsIntent.List.SortModeChange(sortMode = SortMode.ALPHABET))
+            viewModel.onIntent(ProductsIntent.ListAction.SortModeChange(sortMode = SortMode.ALPHABET))
             assertEquals(ProductsEvent.ShowError, awaitItem())
             cancelAndIgnoreRemainingEvents()
         }

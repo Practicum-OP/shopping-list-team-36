@@ -3,17 +3,20 @@ package ru.practicum.android.shoppinglist.feature.products.presentation
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import ru.practicum.android.shoppinglist.feature.products.domain.interactor.ProductsInteractor
+import ru.practicum.android.shoppinglist.feature.products.navigation.ProductsRoute
 
 class ProductsViewModel(
-    private val listId: Long,
     private val interactor: ProductsInteractor,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+
+    private val listId: Long = savedStateHandle.toRoute<ProductsRoute>().listId
 
     private val _events = Channel<ProductsEvent>(Channel.BUFFERED)
     val events: Flow<ProductsEvent> = _events.receiveAsFlow()
@@ -32,8 +35,9 @@ class ProductsViewModel(
     fun onIntent(intent: ProductsIntent) {
         when (intent) {
             is ProductsIntent.Form -> formController.handle(intent)
-            is ProductsIntent.List -> store.handleListIntent(intent)
+            is ProductsIntent.ListAction -> store.handleListIntent(intent)
             is ProductsIntent.Overlay -> handleOverlayIntent(intent)
+            ProductsIntent.Retry -> store.retry()
         }
     }
 

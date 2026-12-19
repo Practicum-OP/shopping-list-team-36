@@ -5,7 +5,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** Запускает операцию, откатывает ошибку и уведомляет о ней через onFailure. */
+/**
+ * Запускает операцию и при ошибке вызывает [onError] для локального отката,
+ * затем [onFailure] для уведомления. Отмену корутины пробрасывает дальше.
+ */
 internal fun CoroutineScope.launchWithErrorHandling(
     onFailure: (Throwable) -> Unit,
     onError: () -> Unit = {},
