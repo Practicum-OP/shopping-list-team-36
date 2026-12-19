@@ -21,26 +21,20 @@ internal class ProductsInteractorImpl(
         quantity: Double,
         unit: MeasureUnit?,
     ): Long? {
-        val trimmedName = trimValidName(name) ?: return null
-        if (!isValidQuantity(quantity)) return null
-        return repository.addProduct(listId, trimmedName, quantity, unit)
+        val input = validateInput(name, quantity) ?: return null
+        return repository.addProduct(listId, input.name, input.quantity, unit)
     }
 
     override suspend fun updateProduct(product: Product): Boolean {
-        val trimmedName = trimValidName(product.name) ?: return false
-        if (!isValidQuantity(product.quantity)) return false
+        val input = validateInput(product.name, product.quantity) ?: return false
         return repository.updateProduct(
             id = product.id,
-            name = trimmedName,
-            quantity = product.quantity,
+            name = input.name,
+            quantity = input.quantity,
             unit = product.unit,
         )
     }
 
-    /** Обрезает имя по краям; возвращает null, если после обрезки оно пустое. */
-    private fun trimValidName(name: String): String? = name.trim().takeIf { it.isNotEmpty() }
-
-    private fun isValidQuantity(quantity: Double): Boolean = quantity.isFinite() && quantity > 0
 
     override suspend fun setBought(productId: Long, isBought: Boolean) {
         repository.setBought(productId, isBought)
@@ -66,3 +60,15 @@ internal class ProductsInteractorImpl(
         repository.updateOrder(listId, productIds)
     }
 }
+
+/**
+ * Проверяет имя и количество и возвращает нормализованные значения.
+ * null — имя пустое/из пробелов либо количество не положительное или не конечное.
+ */
+private fun validateInput(name: String, quantity: Double): ProductInput? {
+    val trimmedName = name.trim()
+    val isValid = trimmedName.isNotEmpty() && quantity.isFinite() && quantity > 0
+    return if (isValid) ProductInput(trimmedName, quantity) else null
+}
+
+private data class ProductInput(val name: String, val quantity: Double)
