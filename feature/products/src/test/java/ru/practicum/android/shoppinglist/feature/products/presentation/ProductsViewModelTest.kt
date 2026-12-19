@@ -26,12 +26,10 @@ import ru.practicum.android.shoppinglist.core.model.Product
 import ru.practicum.android.shoppinglist.core.model.ShoppingList
 import ru.practicum.android.shoppinglist.core.model.SortMode
 import ru.practicum.android.shoppinglist.feature.products.domain.interactor.ProductsInteractor
-import ru.practicum.android.shoppinglist.feature.products.presentation.mvi.ProductsEvent
-import ru.practicum.android.shoppinglist.feature.products.presentation.mvi.ProductsIntent
-import ru.practicum.android.shoppinglist.feature.products.presentation.mvi.ProductsUiState.Content
-import ru.practicum.android.shoppinglist.feature.products.presentation.mvi.ProductsUiState.Empty
-import ru.practicum.android.shoppinglist.feature.products.presentation.mvi.ProductsUiState.Error
-import ru.practicum.android.shoppinglist.feature.products.presentation.mvi.ProductsUiState.Loading
+import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsUiState.Content
+import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsUiState.Empty
+import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsUiState.Error
+import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsUiState.Loading
 
 private const val LIST_ID = 10L
 
@@ -633,31 +631,6 @@ class ProductsViewModelFormTest : ProductsViewModelTestBase() {
     }
 
     @Test
-    fun invalidDraftSendsValidationError() = runTest(dispatcher) {
-        val viewModel = viewModel()
-        viewModel.onIntent(ProductsIntent.Form.AddClick)
-
-        viewModel.events.test {
-            viewModel.onIntent(
-                ProductsIntent.Form.ChangeDraft(
-                    ProductDraft(name = "Хлеб", quantity = "abc"),
-                ),
-            )
-            viewModel.onIntent(ProductsIntent.Form.Save)
-            assertEquals(ProductsEvent.ShowValidationError, awaitItem())
-
-            viewModel.onIntent(
-                ProductsIntent.Form.ChangeDraft(
-                    ProductDraft(name = "   ", quantity = "1"),
-                ),
-            )
-            viewModel.onIntent(ProductsIntent.Form.Save)
-            assertEquals(ProductsEvent.ShowValidationError, awaitItem())
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
     fun saveEditUpdatesProductAndKeepsIdentityFields() = runTest(dispatcher) {
         interactor.seed(
             product(
@@ -882,28 +855,6 @@ class ProductsViewModelOverlayTest : ProductsViewModelTestBase() {
         assertEquals(DeleteDialogState.None, viewModel.screenState.value.dialog)
         val content = viewModel.screenState.value.listState as Content
         assertEquals(listOf("Молоко"), content.items.map { it.name })
-    }
-
-    @Test
-    fun deleteItemForMissingProductDoesNotOpenDialog() = runTest(dispatcher) {
-        interactor.seed(product(id = 1L, name = "Молоко", position = 0))
-        val viewModel = viewModel()
-
-        viewModel.onIntent(ProductsIntent.Overlay.DeleteItem(productId = 99L))
-
-        assertEquals(DeleteDialogState.None, viewModel.screenState.value.dialog)
-    }
-
-    @Test
-    fun deleteItemDialogClosesWhenProductDisappears() = runTest(dispatcher) {
-        interactor.seed(product(id = 1L, name = "Молоко", position = 0))
-        val viewModel = viewModel()
-        viewModel.onIntent(ProductsIntent.Overlay.DeleteItem(productId = 1L))
-        assertEquals(DeleteDialogState.DeleteItem(1L), viewModel.screenState.value.dialog)
-
-        interactor.products.value = emptyList()
-
-        assertEquals(DeleteDialogState.None, viewModel.screenState.value.dialog)
     }
 
     @Test

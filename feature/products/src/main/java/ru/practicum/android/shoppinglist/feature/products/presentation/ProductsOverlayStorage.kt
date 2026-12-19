@@ -1,7 +1,6 @@
 package ru.practicum.android.shoppinglist.feature.products.presentation
 
 import androidx.lifecycle.SavedStateHandle
-import ru.practicum.android.shoppinglist.feature.products.presentation.mvi.ProductsScreenState
 
 internal fun restoreProductsScreenState(savedStateHandle: SavedStateHandle): ProductsScreenState =
     ProductsScreenState(

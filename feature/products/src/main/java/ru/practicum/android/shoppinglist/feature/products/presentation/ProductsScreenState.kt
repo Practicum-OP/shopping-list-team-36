@@ -1,7 +1,4 @@
-package ru.practicum.android.shoppinglist.feature.products.presentation.mvi
-
-import ru.practicum.android.shoppinglist.feature.products.presentation.DeleteDialogState
-import ru.practicum.android.shoppinglist.feature.products.presentation.ProductFormState
+package ru.practicum.android.shoppinglist.feature.products.presentation
 
 /**
  * Единственное состояние экрана товаров.
