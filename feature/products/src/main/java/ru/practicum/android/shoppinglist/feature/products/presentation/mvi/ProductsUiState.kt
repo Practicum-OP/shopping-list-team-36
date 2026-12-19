@@ -1,4 +1,4 @@
-package ru.practicum.android.shoppinglist.feature.products.presentation
+﻿package ru.practicum.android.shoppinglist.feature.products.presentation.mvi
 
 import ru.practicum.android.shoppinglist.core.model.Product
 import ru.practicum.android.shoppinglist.core.model.SortMode

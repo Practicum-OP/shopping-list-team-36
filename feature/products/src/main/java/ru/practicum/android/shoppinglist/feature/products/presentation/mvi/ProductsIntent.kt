@@ -1,6 +1,7 @@
-package ru.practicum.android.shoppinglist.feature.products.presentation
+package ru.practicum.android.shoppinglist.feature.products.presentation.mvi
 
 import ru.practicum.android.shoppinglist.core.model.SortMode
+import ru.practicum.android.shoppinglist.feature.products.presentation.ProductDraft
 
 sealed interface ProductsIntent {
     sealed interface Form : ProductsIntent {
