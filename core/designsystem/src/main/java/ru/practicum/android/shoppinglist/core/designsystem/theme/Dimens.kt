@@ -33,6 +33,11 @@ object Dimens {
     val topBarStartPaddingWithBack = spacing4
     val topBarDividerThickness = 1.dp
 
+    // Карточка товара
+    val productCardMinHeight = 72.dp
+    val productCardDividerThickness = 1.dp
+    val productCardDraggedElevation = 4.dp
+
     // FAB
     val fabSize = 56.dp
     val fabCornerRadius = sheetCornerRadius
