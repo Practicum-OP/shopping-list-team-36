@@ -63,7 +63,7 @@ class ProductsInteractorImplTest {
     }
 
     @Test
-    fun updateProductTrimsNameAndKeepsOtherFields() = runTest {
+    fun updateProductTrimsNameAndPassesOnlyEditableFields() = runTest {
         val product = Product(
             id = 5L,
             listId = 10L,
@@ -76,7 +76,10 @@ class ProductsInteractorImplTest {
 
         assertTrue(interactor.updateProduct(product))
 
-        assertEquals(product.copy(name = "Кефир"), repository.updatedProducts.single())
+        assertEquals(
+            UpdateRequest(5L, "Кефир", 1.5, MeasureUnit.LITER),
+            repository.updateRequests.single(),
+        )
     }
 
     @Test
@@ -84,7 +87,7 @@ class ProductsInteractorImplTest {
         val product = Product(5L, 10L, "   ", 1.0, null, false, 0)
 
         assertFalse(interactor.updateProduct(product))
-        assertTrue(repository.updatedProducts.isEmpty())
+        assertTrue(repository.updateRequests.isEmpty())
     }
 
     @Test
@@ -93,7 +96,7 @@ class ProductsInteractorImplTest {
             val product = Product(5L, 10L, "Молоко", quantity, null, false, 0)
             assertFalse(interactor.updateProduct(product))
         }
-        assertTrue(repository.updatedProducts.isEmpty())
+        assertTrue(repository.updateRequests.isEmpty())
     }
 
     @Test
@@ -102,7 +105,10 @@ class ProductsInteractorImplTest {
         val product = Product(5L, 10L, "Молоко", 1.0, null, false, 0)
 
         assertFalse(interactor.updateProduct(product))
-        assertEquals(product, repository.updatedProducts.single())
+        assertEquals(
+            UpdateRequest(5L, "Молоко", 1.0, null),
+            repository.updateRequests.single(),
+        )
     }
 
     @Test
@@ -184,7 +190,7 @@ class ProductsInteractorImplTest {
         val list = MutableStateFlow<ShoppingList?>(null)
         val products = MutableStateFlow(emptyList<Product>())
         val addRequests = mutableListOf<AddRequest>()
-        val updatedProducts = mutableListOf<Product>()
+        val updateRequests = mutableListOf<UpdateRequest>()
         val boughtUpdates = mutableListOf<Pair<Long, Boolean>>()
         val deletedProductIds = mutableListOf<Long>()
         val deletedAllListIds = mutableListOf<Long>()
@@ -208,8 +214,13 @@ class ProductsInteractorImplTest {
             return addProductResult
         }
 
-        override suspend fun updateProduct(product: Product): Boolean {
-            updatedProducts += product
+        override suspend fun updateProduct(
+            id: Long,
+            name: String,
+            quantity: Double,
+            unit: MeasureUnit?,
+        ): Boolean {
+            updateRequests += UpdateRequest(id, name, quantity, unit)
             return updateResult
         }
 
@@ -240,6 +251,13 @@ class ProductsInteractorImplTest {
 
     private data class AddRequest(
         val listId: Long,
+        val name: String,
+        val quantity: Double,
+        val unit: MeasureUnit?,
+    )
+
+    private data class UpdateRequest(
+        val id: Long,
         val name: String,
         val quantity: Double,
         val unit: MeasureUnit?,

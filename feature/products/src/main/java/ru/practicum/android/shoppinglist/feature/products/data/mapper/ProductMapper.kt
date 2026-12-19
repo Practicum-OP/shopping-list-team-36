@@ -15,16 +15,6 @@ internal fun ProductEntity.toDomain(): Product = Product(
     position = position,
 )
 
-internal fun Product.toEntity(): ProductEntity = ProductEntity(
-    id = id,
-    listId = listId,
-    name = name,
-    quantity = quantity,
-    unit = unit,
-    isBought = isBought,
-    position = position,
-)
-
 internal fun ListEntity.toDomain(): ShoppingList = ShoppingList(
     id = id,
     title = title,
