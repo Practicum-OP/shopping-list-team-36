@@ -59,6 +59,4 @@
     <string name="lists_cd_icon_laptop">Техника</string>
     <string name="lists_cd_icon_stroller">Коляска</string>
     <string name="lists_cd_icon_list_alt">Список</string>
-
-    <string name="lists_stub_open_list">Открыть список %1$d</string>
 </resources>

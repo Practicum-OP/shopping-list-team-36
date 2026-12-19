@@ -57,4 +57,8 @@ object Dimens {
     val placeholderImageHorizontalPadding = 44.dp
     val placeholderImageVerticalPadding = 106.dp
     val placeholderTextTopPadding = 48.dp
+
+    // Иллюстрация плейсхолдера пустого поиска
+    val searchPlaceholderImageWidth = 284.dp
+    val searchPlaceholderTextTopPadding = spacing32
 }
