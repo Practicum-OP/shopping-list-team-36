@@ -4,6 +4,8 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -18,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -135,13 +138,19 @@ private fun ListsContent(
 @Composable
 private fun EmptyLists(innerPadding: PaddingValues) {
     val topPadding = innerPadding.calculateTopPadding()
+    val layoutDirection = LocalLayoutDirection.current
     PlaceholderMessage(
         imageRes = MaterialTheme.shoppingListImages.emptyLists,
         title = stringResource(R.string.lists_empty),
         description = stringResource(R.string.lists_empty_description),
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = topPadding, bottom = topPadding),
+            .padding(
+                start = innerPadding.calculateStartPadding(layoutDirection),
+                top = topPadding,
+                end = innerPadding.calculateEndPadding(layoutDirection),
+                bottom = topPadding,
+            ),
     )
 }
 
@@ -176,11 +185,13 @@ private fun ListsColumn(
         is ListsUiState.Search -> uiState.results
         else -> emptyList()
     }
+    val layoutDirection = LocalLayoutDirection.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        // Боковые insets нужны в горизонтальной ориентации, чтобы карточки не заходили под вырез камеры
         contentPadding = PaddingValues(
-            start = Dimens.screenHorizontalPadding,
-            end = Dimens.screenHorizontalPadding,
+            start = innerPadding.calculateStartPadding(layoutDirection) + Dimens.screenHorizontalPadding,
+            end = innerPadding.calculateEndPadding(layoutDirection) + Dimens.screenHorizontalPadding,
             top = innerPadding.calculateTopPadding() + Dimens.spacing16,
             bottom = fabListReservedHeight(),
         ),
