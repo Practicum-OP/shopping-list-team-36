@@ -9,5 +9,4 @@ android {
 dependencies {
     implementation(projects.core.database)
     implementation(libs.androidx.room.runtime)
-    implementation(libs.reorderable)
 }
