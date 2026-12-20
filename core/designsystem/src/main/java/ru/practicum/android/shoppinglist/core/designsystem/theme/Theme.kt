@@ -129,6 +129,7 @@ fun ShoppingListTheme(
     CompositionLocalProvider(
         LocalShoppingListColors provides shoppingListColors,
         LocalShoppingListImages provides shoppingListImages,
+        LocalIsDarkTheme provides darkTheme,
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
@@ -169,3 +170,10 @@ private val LocalShoppingListImages = staticCompositionLocalOf { LightShoppingLi
 val MaterialTheme.shoppingListImages: ShoppingListImages
     @Composable @ReadOnlyComposable
     get() = LocalShoppingListImages.current
+
+private val LocalIsDarkTheme = staticCompositionLocalOf { false }
+
+/** Включена ли тёмная тема приложения: учитывает настройку пользователя, а не только системную тему. */
+val MaterialTheme.isDarkTheme: Boolean
+    @Composable @ReadOnlyComposable
+    get() = LocalIsDarkTheme.current

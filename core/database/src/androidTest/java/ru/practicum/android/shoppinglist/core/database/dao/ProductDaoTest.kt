@@ -131,16 +131,36 @@ class ProductDaoTest {
     }
 
     @Test
-    fun updateChangesProduct() = runTest {
+    fun updateChangesOnlyNameQuantityAndUnit() = runTest {
         val listId = insertList()
-        add(listId, "Молоко")
+        val otherListId = insertList()
+        val milk = add(listId, "Молоко")
+        add(listId, "Хлеб")
+        dao.setBought(milk, true)
+        dao.updatePosition(listId, milk, 5)
 
-        dao.update(products(listId).single().copy(name = "Кефир", quantity = 2.0, unit = MeasureUnit.PACK))
+        val updatedRows = dao.update(milk, "Кефир", 2.0, MeasureUnit.PACK)
 
-        val updated = products(listId).single()
+        assertEquals(1, updatedRows)
+        val updated = products(listId).single { it.id == milk }
         assertEquals("Кефир", updated.name)
         assertEquals(2.0, updated.quantity, 0.0)
         assertEquals(MeasureUnit.PACK, updated.unit)
+        assertEquals(listId, updated.listId)
+        assertEquals(5, updated.position)
+        assertTrue(updated.isBought)
+        assertTrue(products(otherListId).isEmpty())
+    }
+
+    @Test
+    fun updateReturnsZeroWhenProductIsMissing() = runTest {
+        val listId = insertList()
+        add(listId, "Молоко")
+
+        val updatedRows = dao.update(999L, "Кефир", 2.0, MeasureUnit.PACK)
+
+        assertEquals(0, updatedRows)
+        assertEquals(listOf("Молоко"), names(listId))
     }
 
     @Test
