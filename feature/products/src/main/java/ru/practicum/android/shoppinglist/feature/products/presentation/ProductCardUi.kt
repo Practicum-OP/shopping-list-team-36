@@ -1,4 +1,4 @@
-package ru.practicum.android.shoppinglist.feature.products.ui.model
+package ru.practicum.android.shoppinglist.feature.products.presentation
 
 import androidx.compose.runtime.Immutable
 
@@ -9,7 +9,7 @@ import androidx.compose.runtime.Immutable
  * форматтер заново на каждом recomposition.
  */
 @Immutable
-internal data class ProductCardUi(
+data class ProductCardUi(
     val id: Long,
     val name: String,
     val quantity: String?,

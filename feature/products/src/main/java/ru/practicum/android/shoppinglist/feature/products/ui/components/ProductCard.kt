@@ -41,7 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import ru.practicum.android.shoppinglist.core.designsystem.theme.Dimens
 import ru.practicum.android.shoppinglist.core.designsystem.theme.shoppingListColors
 import ru.practicum.android.shoppinglist.feature.products.R
-import ru.practicum.android.shoppinglist.feature.products.ui.model.ProductCardUi
+import ru.practicum.android.shoppinglist.feature.products.presentation.ProductCardUi
 import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
 
 private const val DRAGGED_SURFACE_ALPHA = 0.16f

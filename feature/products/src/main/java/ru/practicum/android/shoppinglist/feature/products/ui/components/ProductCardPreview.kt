@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListTheme
-import ru.practicum.android.shoppinglist.feature.products.ui.model.ProductCardUi
+import ru.practicum.android.shoppinglist.feature.products.presentation.ProductCardUi
 
 @Preview(name = "Light", showBackground = true, widthDp = 412)
 @Preview(
