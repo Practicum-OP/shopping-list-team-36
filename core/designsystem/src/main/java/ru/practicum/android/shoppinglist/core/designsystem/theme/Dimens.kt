@@ -45,6 +45,7 @@ object Dimens {
     val fabMarginBottom = spacing32
 
     // Bottom sheet и диалоги
+    val sheetMarginHorizontal = 6.dp
     val sheetDragHandleWidth = 32.dp
     val sheetDragHandleHeight = 4.dp
     val sheetDragHandleTopPadding = spacing16
