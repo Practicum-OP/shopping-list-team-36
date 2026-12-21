@@ -29,6 +29,8 @@
     <string name="products_cd_rename_product">Переименовать товар</string>
     <string name="products_cd_delete_product">Удалить товар</string>
     <string name="products_cd_buy_product">Купить: %1$s</string>
+    <string name="products_cd_click_back">Нажать кнопку назад</string>
+    <string name="products_cd_select_sorting_method">Выбрать способ сортировки</string>
 
     <!-- Сортировка перетаскиванием -->
     <string name="products_cd_reorder_handle">Изменить порядок товара</string>

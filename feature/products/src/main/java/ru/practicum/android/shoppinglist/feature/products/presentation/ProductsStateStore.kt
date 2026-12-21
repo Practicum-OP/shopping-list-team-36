@@ -70,7 +70,7 @@ internal class ProductsStateStore(
 
     fun update(transform: (ProductsUiState) -> ProductsUiState) {
         _uiState.update(transform)
-        persistProductsOverlays(savedStateHandle, _uiState.value)
+        persistProductsUiState(savedStateHandle, _uiState.value)
     }
 
     /** Заново подписывается на данные после ошибки загрузки. */
@@ -100,6 +100,7 @@ internal class ProductsStateStore(
         if (isLoadFailed || !isListLoaded) return
 
         val currentList = list
+        val listTitle = currentList?.title.orEmpty()
         val loadedProducts = products
         val nextListState = if (currentList == null) {
             ProductsListState.Error
@@ -121,6 +122,7 @@ internal class ProductsStateStore(
         if (nextListState != null) {
             update {
                 it.copy(
+                    listTitle = listTitle,
                     listState = nextListState,
                     isMenuOpen = it.isMenuOpen &&
                         (nextListState is ProductsListState.Content || nextListState is ProductsListState.Empty),
