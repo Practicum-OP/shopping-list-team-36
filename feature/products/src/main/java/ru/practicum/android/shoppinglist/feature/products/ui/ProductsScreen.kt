@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import org.koin.compose.viewmodel.koinViewModel
+import ru.practicum.android.shoppinglist.core.designsystem.component.PlaceholderMessage
 import ru.practicum.android.shoppinglist.core.designsystem.component.fabListReservedHeight
 import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListTheme
 import ru.practicum.android.shoppinglist.core.designsystem.theme.shoppingListImages
@@ -198,8 +199,6 @@ private fun ProductsColumn(
                 onBoughtChange = { onIntent(ProductsIntent.ListAction.ToggleBought(productId = product.id)) },
                 isDragging = false,
                 // Перетаскивания будут реализованы в другой задаче
-                onMoveUp = {},
-                onMoveDown = {}
             )
         }
     }
