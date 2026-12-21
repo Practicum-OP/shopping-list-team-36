@@ -95,8 +95,7 @@ private fun ListsContent(
                 isDarkTheme = MaterialTheme.isDarkTheme,
                 onSearchClick = { onIntent(ListsIntent.OpenSearch) },
                 onDeleteAllClick = { onIntent(ListsIntent.DeleteAllLists) },
-                // Переключение темы - задача #11
-                onThemeClick = {},
+                onThemeClick = { onIntent(ListsIntent.ToggleTheme) },
             )
         },
     ) { innerPadding ->

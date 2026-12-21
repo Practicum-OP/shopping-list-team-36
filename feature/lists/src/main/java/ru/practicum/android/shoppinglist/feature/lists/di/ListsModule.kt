@@ -11,5 +11,5 @@ import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsViewMod
 val listsModule = module {
     single<ListsRepository> { ListsRepositoryImpl(database = get(), dao = get(), productDao = get()) }
     single<ListsInteractor> { ListsInteractorImpl(get()) }
-    viewModel { ListsViewModel(get(), get()) }
+    viewModel { ListsViewModel(get(), get(), get()) }
 }
