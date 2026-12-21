@@ -5,6 +5,7 @@ import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsDialog
 import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsIntent
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.ChangeIconSheet
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.CreateListDialog
+import ru.practicum.android.shoppinglist.feature.lists.ui.components.RenameListDialog
 
 /** Показывает открытый диалог экрана списков. Остальные диалоги добавятся в своих задачах. */
 @Composable
@@ -15,6 +16,11 @@ internal fun ListsDialogHost(
     when (dialog) {
         ListsDialog.Create -> CreateListDialog(
             onConfirm = { onIntent(ListsIntent.ConfirmCreate(it)) },
+            onDismiss = { onIntent(ListsIntent.DismissDialog) },
+        )
+        is ListsDialog.Rename -> RenameListDialog(
+            currentTitle = dialog.title,
+            onConfirm = { onIntent(ListsIntent.ConfirmRename(it)) },
             onDismiss = { onIntent(ListsIntent.DismissDialog) },
         )
         is ListsDialog.IconSheet -> ChangeIconSheet(

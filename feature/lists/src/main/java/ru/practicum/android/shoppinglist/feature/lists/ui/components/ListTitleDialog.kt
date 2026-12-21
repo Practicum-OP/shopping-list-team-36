@@ -80,6 +80,9 @@ private val labelBackgroundPadding = 4.dp
 // Отступ над и под кнопками уменьшен на разницу, чтобы диалог совпал с макетом по высоте.
 private val actionsVerticalPadding = Dimens.dialogContentPadding - 4.dp
 
+// Без обрезки межстрочного интервала: иначе однострочный текст ниже макета на 4-5 dp.
+private val untrimmedLineHeight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
 // Затемнение фона из макета. Окно диалога по умолчанию затемняет сильнее.
 private const val SCRIM_ALPHA = 0.32f
 
@@ -103,12 +106,14 @@ internal fun CreateListDialog(
  *
  * Поле получает фокус и открывает клавиатуру сразу при показе. Введённый текст
  * переживает поворот экрана. Кнопка подтверждения и «Готово» на клавиатуре
- * срабатывают, только если название не пустое. Диалог закрывается «Отменой»
+ * срабатывают, только если название не пустое и отличается от начального:
+ * при переименовании нельзя сохранить то же название. Диалог закрывается «Отменой»
  * и системной кнопкой «Назад», но не нажатием мимо него, чтобы случайно не
  * потерять введённое. После подтверждения диалог закрывает экран.
  *
  * @param headline заголовок диалога.
- * @param iconRes иконка над заголовком.
+ * @param iconRes иконка над заголовком. Без иконки заголовок показывается обычным текстом слева,
+ * как в диалоге переименования.
  * @param confirmText текст кнопки подтверждения.
  * @param onConfirm вызывается с введённым названием.
  * @param onDismiss вызывается при «Отмене» и системной кнопке «Назад».
@@ -117,7 +122,7 @@ internal fun CreateListDialog(
 @Composable
 internal fun ListTitleDialog(
     headline: String,
-    @DrawableRes iconRes: Int,
+    @DrawableRes iconRes: Int?,
     confirmText: String,
     onConfirm: (title: String) -> Unit,
     onDismiss: () -> Unit,
@@ -126,7 +131,7 @@ internal fun ListTitleDialog(
     var value by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(initialTitle, TextRange(initialTitle.length)))
     }
-    val canConfirm = value.text.isNotBlank()
+    val canConfirm = value.text.isNotBlank() && value.text.trim() != initialTitle.trim()
     val confirm = { if (canConfirm) onConfirm(value.text) }
 
     Dialog(
@@ -187,7 +192,18 @@ private fun DialogCard(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun DialogHeader(headline: String, @DrawableRes iconRes: Int) {
+private fun DialogHeader(headline: String, @DrawableRes iconRes: Int?) {
+    if (iconRes == null) {
+        Text(
+            text = headline,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Dimens.dialogContentPadding),
+            style = MaterialTheme.typography.bodyLarge.copy(lineHeightStyle = untrimmedLineHeight),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -202,10 +218,7 @@ private fun DialogHeader(headline: String, @DrawableRes iconRes: Int) {
         )
         Text(
             text = headline,
-            // Без обрезки межстрочного интервала, иначе однострочный заголовок ниже макета на 4 dp
-            style = MaterialTheme.typography.headlineSmall.copy(
-                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
-            ),
+            style = MaterialTheme.typography.headlineSmall.copy(lineHeightStyle = untrimmedLineHeight),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
