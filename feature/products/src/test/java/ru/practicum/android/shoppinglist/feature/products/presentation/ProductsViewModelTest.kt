@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -1033,6 +1034,20 @@ class ProductsViewModelOverlayTest : ProductsViewModelTestBase() {
 
             assertRestored(restored.uiState.value)
         }
+    }
+
+    @Test
+    fun listTitleIsRestoredAfterProcessDeathWhileLoading() = runTest(dispatcher) {
+        val handle = SavedStateHandle()
+        val first = viewModel(handle)
+        assertEquals("Продукты", first.uiState.value.listTitle)
+
+        interactor.listSource = flow { awaitCancellation() }
+        interactor.productsSource = flow { awaitCancellation() }
+        val restored = viewModel(handle.copy())
+
+        assertEquals(Loading, restored.uiState.value.listState)
+        assertEquals("Продукты", restored.uiState.value.listTitle)
     }
 
     @Test
