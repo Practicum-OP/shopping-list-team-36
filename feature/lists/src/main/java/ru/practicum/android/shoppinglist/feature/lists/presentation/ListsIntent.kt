@@ -11,6 +11,8 @@ sealed interface ListsIntent {
     data object ClearSearch : ListsIntent
     data object CloseSearch : ListsIntent
 
+    data object ToggleTheme : ListsIntent
+
     data object CreateList : ListsIntent
     data class ConfirmCreate(val title: String) : ListsIntent
     data class RenameList(val list: ShoppingList) : ListsIntent

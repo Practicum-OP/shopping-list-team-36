@@ -23,12 +23,14 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.practicum.android.shoppinglist.core.datastore.domain.SettingsInteractor
 import ru.practicum.android.shoppinglist.core.model.ShoppingList
 import ru.practicum.android.shoppinglist.feature.lists.domain.interactor.ListsInteractor
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class ListsViewModel(
     private val interactor: ListsInteractor,
+    private val settingsInteractor: SettingsInteractor,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -55,6 +57,7 @@ class ListsViewModel(
             ListsIntent.OpenSearch, ListsIntent.ClearSearch -> setSearchQuery("")
             is ListsIntent.ChangeSearchQuery -> if (searchQuery.value != null) setSearchQuery(intent.query)
             ListsIntent.CloseSearch -> setSearchQuery(null)
+            ListsIntent.ToggleTheme -> launchSafely { settingsInteractor.switchThemeMode() }
             ListsIntent.Retry -> reload.update { it + 1 }
             else -> onEditIntent(intent)
         }
