@@ -64,6 +64,9 @@ internal val DarkSurfaceDim = Color(0xFF19120C)           // sys/dark-medium-con
 // Вне схемы M3
 internal val LightSettingCurrentValue = Color(0xFF34C759) // Подпись текущего значения сортировки.
 internal val DarkSettingCurrentValue = Color(0xFF34C759)
+// Подпись текущего значения сортировки в режиме выбор
+internal val LightSettingCurrentValueHighlighted = Color(0xFF4A4459)
+internal val DarkSettingCurrentValueHighlighted = Color(0xFF3B4722)
 internal val LightDividerProduct = Color(0xFFCAC4D0) // Разделитель между продуктами
 internal val DarkDividerProduct = Color(0xFFCAC4D0)
 

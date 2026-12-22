@@ -103,6 +103,9 @@ internal fun ProductsContent(
             listState = uiState.listState,
             horizontalSafe = horizontalSafe,
             onDismiss = { onIntent(ProductsIntent.Overlay.DismissMenu) },
+            onSortModeSelect = { mode ->
+                onIntent(ProductsIntent.ListAction.SortModeChange(mode))
+            },
         )
     }
 
