@@ -19,6 +19,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import ru.practicum.android.shoppinglist.core.designsystem.component.SwipeActionButton
+import ru.practicum.android.shoppinglist.core.designsystem.component.SwipeActionsBox
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -47,6 +58,7 @@ import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsUiState
 import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsViewModel
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.ListCard
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.ListsTopBar
+import ru.practicum.android.shoppinglist.feature.lists.ui.components.SwipeableListCard
 import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
 
 @Composable
@@ -186,8 +198,18 @@ private fun ListsColumn(
         else -> emptyList()
     }
     val layoutDirection = LocalLayoutDirection.current
+    val listState = rememberLazyListState()
+    // Открыт только один свайп; скролл и тап мимо его закрывают
+    var openedListId by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) openedListId = null
+    }
+
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        state = listState,
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) { detectTapGestures { openedListId = null } },
         // Боковые insets нужны в горизонтальной ориентации, чтобы карточки не заходили под вырез камеры
         contentPadding = PaddingValues(
             start = innerPadding.calculateStartPadding(layoutDirection) + Dimens.screenHorizontalPadding,
@@ -198,11 +220,18 @@ private fun ListsColumn(
         verticalArrangement = Arrangement.spacedBy(Dimens.spacing16),
     ) {
         items(items = lists, key = { it.id }) { list ->
-            ListCard(
-                title = list.title,
-                icon = list.icon,
-                onClick = { onIntent(ListsIntent.OpenList(list.id)) },
-                onIconClick = { onIntent(ListsIntent.ChangeIcon(list)) },
+            SwipeableListCard(
+                list = list,
+                isOpen = openedListId == list.id,
+                onOpenChange = { isOpen ->
+                    openedListId = if (isOpen) list.id else openedListId.takeUnless { it == list.id }
+                },
+                onIntent = { intent ->
+                    openedListId = null
+                    onIntent(intent)
+                },
+                isAnyOpen = openedListId != null,
+                onCloseSwipe = { openedListId = null },
             )
         }
     }
