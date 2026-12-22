@@ -212,6 +212,7 @@ private fun EditorSheet(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = Dimens.sheetMarginHorizontal)
                 // Перехватываем касания по пустым местам листа, чтобы они не доходили до scrim под ним.
                 .pointerInput(Unit) {},
             shape = RoundedCornerShape(

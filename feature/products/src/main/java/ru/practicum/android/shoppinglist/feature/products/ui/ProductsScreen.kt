@@ -1,6 +1,7 @@
 package ru.practicum.android.shoppinglist.feature.products.ui
 
 import android.content.res.Configuration
+import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -42,6 +43,8 @@ import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsU
 import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsViewModel
 import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductCard
 import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductEditorFabHost
+import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductFormEditor
+import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductFormSheet
 
 @Composable
 internal fun ProductsScreen(
@@ -96,9 +99,9 @@ internal fun ProductsContent(
             onIntent = onIntent,
         )
     }
+    // Для отступов в горизонтальной ориентации, чтобы карточки не заходили под вырез камеры
+    val horizontalSafe = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
     if (uiState.isMenuOpen) {
-        // Для отступов в горизонтальной ориентации, чтобы карточки не заходили под вырез камеры
-        val horizontalSafe = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
         ProductsMenuSheet(
             listState = uiState.listState,
             horizontalSafe = horizontalSafe,
@@ -109,7 +112,11 @@ internal fun ProductsContent(
     if (uiState.listState is ProductsListState.Content ||
         uiState.listState is ProductsListState.Empty
     ) {
-        ProductsFabHost(uiState = uiState, onIntent = onIntent)
+        ProductsFabHost(
+            horizontalSafe = horizontalSafe,
+            uiState = uiState,
+            onIntent = onIntent
+        )
     }
 }
 
@@ -137,15 +144,62 @@ private fun ProductsStateContent(
 
 @Composable
 private fun ProductsFabHost(
+    horizontalSafe: WindowInsets,
     uiState: ProductsUiState,
     onIntent: (ProductsIntent) -> Unit,
 ) {
+    val draft = when (val form = uiState.form) {
+        is ProductFormState.Add -> form.draft
+        is ProductFormState.Edit -> form.draft
+        ProductFormState.Closed -> null
+    }
     ProductEditorFabHost(
-        isEditorOpen = uiState.form != ProductFormState.Closed,
-        onFabClick = { onIntent(ProductsIntent.Form.AddClick) },
+        isEditorOpen = draft != null,
+        onFabClick = {
+            Log.d("MyLog", "onFabClick ${uiState.form}")
+            when (uiState.form){
+                is ProductFormState.Add -> {
+                    onIntent(ProductsIntent.Form.Save)
+                }
+                is ProductFormState.Edit -> {
+
+                }
+                ProductFormState.Closed -> {
+                    onIntent(ProductsIntent.Form.AddClick)
+                }
+            }
+        },
         onDismiss = { onIntent(ProductsIntent.Form.DismissForm) },
-        // Реализация ФАБ в другой задаче, тут только демонстрация затемнения и открывания
-        sheet = { },
+        sheet = {
+            when (uiState.form){
+                is ProductFormState.Add -> {
+                    ProductFormEditor(
+                        draft = uiState.form.draft,
+                        onDraftChange = { newDraft ->
+                            onIntent(ProductsIntent.Form.ChangeDraft(newDraft))
+                        }
+                    )
+                }
+                is ProductFormState.Edit -> {
+
+                }
+                else -> {}
+            }
+//            if (draft != null) {
+////                ProductFormSheet(
+////                    draft = draft,
+////                    onDraftChange = { newDraft ->
+////                        onIntent(ProductsIntent.Form.ChangeDraft(newDraft))
+////                    },
+////                )
+//                ProductFormEditor(
+//                    draft = draft,
+//                    onDraftChange = { newDraft ->
+//                        onIntent(ProductsIntent.Form.ChangeDraft(newDraft))
+//                    },
+//                )
+//            }
+        },
     )
 }
 
