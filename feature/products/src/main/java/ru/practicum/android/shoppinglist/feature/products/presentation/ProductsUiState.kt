@@ -1,5 +1,6 @@
 package ru.practicum.android.shoppinglist.feature.products.presentation
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -11,6 +12,7 @@ import java.math.BigDecimal
 sealed interface ProductsListState {
     data object Loading : ProductsListState
     data class Empty(val sortMode: SortMode) : ProductsListState
+    @Immutable
     data class Content(
         val items: List<ProductCardUi>,
         val sortMode: SortMode,
@@ -26,6 +28,7 @@ sealed interface ProductsListState {
  * снимок экрана из одного StateFlow.
  */
 data class ProductsUiState(
+    val listTitle: String = "",
     val listState: ProductsListState = ProductsListState.Loading,
     val form: ProductFormState = ProductFormState.Closed,
     val isMenuOpen: Boolean = false,
@@ -99,6 +102,7 @@ internal fun deleteDialogStateFromJson(json: String): DeleteDialogState? =
 
 internal fun restoreProductsUiState(savedStateHandle: SavedStateHandle): ProductsUiState =
     ProductsUiState(
+        listTitle = savedStateHandle.get<String>(KEY_LIST_TITLE) ?: "",
         form = savedStateHandle.get<String>(KEY_FORM)
             ?.let(::productFormStateFromJson)
             ?: ProductFormState.Closed,
@@ -108,10 +112,12 @@ internal fun restoreProductsUiState(savedStateHandle: SavedStateHandle): Product
             ?: DeleteDialogState.None,
     )
 
-internal fun persistProductsOverlays(
+internal fun persistProductsUiState(
     savedStateHandle: SavedStateHandle,
     state: ProductsUiState,
 ) {
+    savedStateHandle[KEY_LIST_TITLE] = state.listTitle
+
     savedStateHandle[KEY_FORM] = state.form
         .takeUnless { it == ProductFormState.Closed }
         ?.toJson()
@@ -123,6 +129,7 @@ internal fun persistProductsOverlays(
         ?.toJson()
 }
 
+private const val KEY_LIST_TITLE = "list_title"
 private const val KEY_FORM = "form"
 private const val KEY_MENU_OPEN = "menu_open"
 private const val KEY_DIALOG = "dialog"
