@@ -42,6 +42,7 @@ import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsU
 import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsViewModel
 import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductCard
 import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductEditorFabHost
+import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductFormEditor
 
 @Composable
 internal fun ProductsScreen(
@@ -96,9 +97,9 @@ internal fun ProductsContent(
             onIntent = onIntent,
         )
     }
+    // Для отступов в горизонтальной ориентации, чтобы карточки не заходили под вырез камеры
+    val horizontalSafe = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
     if (uiState.isMenuOpen) {
-        // Для отступов в горизонтальной ориентации, чтобы карточки не заходили под вырез камеры
-        val horizontalSafe = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
         ProductsMenuSheet(
             listState = uiState.listState,
             horizontalSafe = horizontalSafe,
@@ -109,7 +110,10 @@ internal fun ProductsContent(
     if (uiState.listState is ProductsListState.Content ||
         uiState.listState is ProductsListState.Empty
     ) {
-        ProductsFabHost(uiState = uiState, onIntent = onIntent)
+        ProductsFabHost(
+            uiState = uiState,
+            onIntent = onIntent
+        )
     }
 }
 
@@ -140,12 +144,29 @@ private fun ProductsFabHost(
     uiState: ProductsUiState,
     onIntent: (ProductsIntent) -> Unit,
 ) {
+    val draft = when (val form = uiState.form) {
+        is ProductFormState.Add -> form.draft
+        is ProductFormState.Edit -> form.draft
+        ProductFormState.Closed -> null
+    }
     ProductEditorFabHost(
-        isEditorOpen = uiState.form != ProductFormState.Closed,
-        onFabClick = { onIntent(ProductsIntent.Form.AddClick) },
+        isEditorOpen = draft != null,
+        onFabClick = {
+            when (uiState.form) {
+                ProductFormState.Closed -> onIntent(ProductsIntent.Form.AddClick)
+                is ProductFormState.Add, is ProductFormState.Edit ->
+                    onIntent(ProductsIntent.Form.Save)
+            }
+        },
         onDismiss = { onIntent(ProductsIntent.Form.DismissForm) },
-        // Реализация ФАБ в другой задаче, тут только демонстрация затемнения и открывания
-        sheet = { },
+        sheet = {
+            if (draft != null) {
+                ProductFormEditor(
+                    draft = draft,
+                    onDraftChange = { onIntent(ProductsIntent.Form.ChangeDraft(it)) },
+                )
+            }
+        },
     )
 }
 
@@ -224,6 +245,7 @@ private fun ProductsContentPreview() {
         ),
     )
 }
+
 @Preview(name = "Empty Light", showBackground = true, widthDp = 412, heightDp = 892)
 @Preview(
     name = "Empty Dark",
@@ -241,6 +263,7 @@ private fun ProductsEmptyPreview() {
         ),
     )
 }
+
 @Preview(name = "Menu Light", showBackground = true, widthDp = 412, heightDp = 892)
 @Preview(
     name = "Menu Dark",
@@ -262,6 +285,7 @@ private fun ProductsMenuPreview() {
         ),
     )
 }
+
 @Composable
 private fun ProductsScreenPreview(uiState: ProductsUiState) {
     ShoppingListTheme {
@@ -272,6 +296,7 @@ private fun ProductsScreenPreview(uiState: ProductsUiState) {
         )
     }
 }
+
 private val previewProducts = listOf(
     ProductCardUi(id = 1L, name = "Яблоки", quantity = "1 кг", isBought = true),
     ProductCardUi(id = 2L, name = "Яйца", quantity = "10 шт", isBought = false),
