@@ -118,6 +118,7 @@ private fun ListsContent(
                     uiState = uiState,
                     innerPadding = innerPadding,
                     onIntent = onIntent,
+                    deletingListId = (dialog as? ListsDialog.Delete)?.listId,
                 )
                 is ListsUiState.EmptySearch -> EmptySearch(innerPadding = innerPadding)
                 // Загрузка из локальной БД мгновенная, отдельного кадра в макете нет
@@ -190,6 +191,7 @@ private fun ListsColumn(
     uiState: ListsUiState,
     innerPadding: PaddingValues,
     onIntent: (ListsIntent) -> Unit,
+    deletingListId: Long? = null,
 ) {
     val lists = when (uiState) {
         is ListsUiState.Content -> uiState.lists
@@ -231,6 +233,7 @@ private fun ListsColumn(
                 },
                 isAnyOpen = openedListId != null,
                 onCloseSwipe = { openedListId = null },
+                isPendingDelete = list.id == deletingListId,
             )
         }
     }

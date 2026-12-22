@@ -10,7 +10,7 @@ import ru.practicum.android.shoppinglist.feature.lists.ui.components.ChangeIconS
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.CreateListDialog
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.RenameListDialog
 
-/** Показывает открытый диалог экрана списков. Остальные диалоги добавятся в своих задачах. */
+/** Показывает открытый диалог экрана списков. */
 @Composable
 internal fun ListsDialogHost(
     dialog: ListsDialog?,
@@ -31,11 +31,16 @@ internal fun ListsDialogHost(
             onSelect = { onIntent(ListsIntent.SelectIcon(it)) },
             onDismiss = { onIntent(ListsIntent.DismissDialog) },
         )
+        is ListsDialog.Delete -> ConfirmDialog(
+            title = stringResource(R.string.lists_delete_list_confirm, dialog.title),
+            onConfirm = { onIntent(ListsIntent.ConfirmDelete) },
+            onDismiss = { onIntent(ListsIntent.DismissDialog) },
+        )
         ListsDialog.DeleteAll -> ConfirmDialog(
             title = stringResource(R.string.lists_delete_all),
             onConfirm = { onIntent(ListsIntent.ConfirmDeleteAll) },
             onDismiss = { onIntent(ListsIntent.DismissDialog) },
         )
-        else -> Unit
+        null -> Unit
     }
 }
