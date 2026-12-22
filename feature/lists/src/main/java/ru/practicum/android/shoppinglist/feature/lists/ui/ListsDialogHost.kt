@@ -1,6 +1,9 @@
 package ru.practicum.android.shoppinglist.feature.lists.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import ru.practicum.android.shoppinglist.core.designsystem.component.ConfirmDialog
+import ru.practicum.android.shoppinglist.feature.lists.R
 import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsDialog
 import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsIntent
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.ChangeIconSheet
@@ -26,6 +29,11 @@ internal fun ListsDialogHost(
         is ListsDialog.IconSheet -> ChangeIconSheet(
             currentIcon = dialog.icon,
             onSelect = { onIntent(ListsIntent.SelectIcon(it)) },
+            onDismiss = { onIntent(ListsIntent.DismissDialog) },
+        )
+        ListsDialog.DeleteAll -> ConfirmDialog(
+            title = stringResource(R.string.lists_delete_all),
+            onConfirm = { onIntent(ListsIntent.ConfirmDeleteAll) },
             onDismiss = { onIntent(ListsIntent.DismissDialog) },
         )
         else -> Unit

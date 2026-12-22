@@ -22,9 +22,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import ru.practicum.android.shoppinglist.core.datastore.domain.SettingsInteractor
 import ru.practicum.android.shoppinglist.core.model.ListIcon
 import ru.practicum.android.shoppinglist.core.model.ShoppingList
 import ru.practicum.android.shoppinglist.core.model.SortMode
+import ru.practicum.android.shoppinglist.core.model.ThemeMode
 import ru.practicum.android.shoppinglist.feature.lists.domain.interactor.ListsInteractor
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -32,6 +34,7 @@ class ListsViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val interactor = FakeListsInteractor()
+    private val settings = FakeSettingsInteractor()
 
     @Before
     fun setUp() {
@@ -47,7 +50,7 @@ class ListsViewModelTest {
     fun startsWithLoading() {
         interactor.observeFlow = flow { }
 
-        assertEquals(ListsUiState.Loading, ListsViewModel(interactor, SavedStateHandle()).uiState.value)
+        assertEquals(ListsUiState.Loading, ListsViewModel(interactor, settings, SavedStateHandle()).uiState.value)
     }
 
     @Test
@@ -324,8 +327,19 @@ class ListsViewModelTest {
         }
     }
 
+    @Test
+    fun toggleThemeSwitchesThemeMode() = runTest(dispatcher) {
+        val viewModel = subscribedViewModel()
+
+        viewModel.onIntent(ListsIntent.ToggleTheme)
+        assertEquals(ThemeMode.DARK, settings.themeMode.value)
+
+        viewModel.onIntent(ListsIntent.ToggleTheme)
+        assertEquals(ThemeMode.LIGHT, settings.themeMode.value)
+    }
+
     private fun TestScope.subscribedViewModel(handle: SavedStateHandle = SavedStateHandle()): ListsViewModel {
-        val viewModel = ListsViewModel(interactor, handle)
+        val viewModel = ListsViewModel(interactor, settings, handle)
         backgroundScope.launch { viewModel.uiState.collect {} }
         return viewModel
     }
@@ -386,6 +400,20 @@ class ListsViewModelTest {
         private fun update(listId: Long, transform: (ShoppingList) -> ShoppingList) {
             lists.value = lists.value.map { if (it.id == listId) transform(it) else it }
         }
+    }
+
+    private class FakeSettingsInteractor : SettingsInteractor {
+        val themeMode = MutableStateFlow(ThemeMode.LIGHT)
+
+        override fun observeThemeMode(): Flow<ThemeMode> = themeMode
+
+        override suspend fun switchThemeMode() {
+            themeMode.value = if (themeMode.value == ThemeMode.LIGHT) ThemeMode.DARK else ThemeMode.LIGHT
+        }
+
+        override fun observeOnboardingShown(): Flow<Boolean> = MutableStateFlow(true)
+
+        override suspend fun setOnboardingShown() = Unit
     }
 
     private companion object {
