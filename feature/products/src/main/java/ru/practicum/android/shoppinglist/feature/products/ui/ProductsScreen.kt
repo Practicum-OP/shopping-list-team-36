@@ -44,7 +44,6 @@ import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsV
 import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductCard
 import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductEditorFabHost
 import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductFormEditor
-import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductFormSheet
 
 @Composable
 internal fun ProductsScreen(

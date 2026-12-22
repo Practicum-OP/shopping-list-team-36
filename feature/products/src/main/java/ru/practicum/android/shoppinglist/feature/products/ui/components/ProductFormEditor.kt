@@ -514,7 +514,7 @@ private fun listTitleFieldColors(): TextFieldColors {
 private fun ProductFormSheetPreview() {
     ShoppingListTheme {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            ProductFormSheet(
+            ProductFormEditor(
                 draft = ProductDraft(name = "Молоко", quantity = "2", unit = MeasureUnit.LITER),
                 onDraftChange = {},
                 autoFocus = false,
