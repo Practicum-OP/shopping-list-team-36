@@ -20,21 +20,28 @@ internal fun sanitizeQuantityInput(input: String): String {
     val hasSeparator = separatorIndex >= 0
     val integerSource = (if (hasSeparator) normalized.substring(0, separatorIndex) else normalized)
         .filter(Char::isDigit)
-
-    if (integerSource.isEmpty() && !hasSeparator) return ""
-
     val integerPart = integerSource.trimStart('0').ifEmpty { "0" }.take(MAX_INTEGER_DIGITS)
-    if (!hasSeparator) return integerPart
 
-    val fractionPart = normalized.substring(separatorIndex + 1)
-        .filter(Char::isDigit)
-        .take(MAX_FRACTION_DIGITS)
-    return "$integerPart,$fractionPart"
+    return when {
+        integerSource.isEmpty() && !hasSeparator -> ""
+        !hasSeparator -> integerPart
+        else -> {
+            val fractionPart = normalized.substring(separatorIndex + 1)
+                .filter(Char::isDigit)
+                .take(MAX_FRACTION_DIGITS)
+            "$integerPart,$fractionPart"
+        }
+    }
 }
 
 internal fun ProductDraft.increaseQuantity(): ProductDraft {
-    val current = parseQuantity() ?: QuantityRules.min(unit)
-    return copy(quantity = formatQuantity(QuantityRules.increase(current, unit)))
+    val current = parseQuantity()
+    val next = if (current == null) {
+        QuantityRules.min(unit)
+    } else {
+        QuantityRules.increase(current, unit)
+    }
+    return copy(quantity = formatQuantity(next))
 }
 
 internal fun ProductDraft.decreaseQuantity(): ProductDraft {

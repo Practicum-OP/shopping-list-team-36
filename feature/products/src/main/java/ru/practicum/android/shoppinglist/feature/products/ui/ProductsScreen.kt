@@ -1,7 +1,6 @@
 package ru.practicum.android.shoppinglist.feature.products.ui
 
 import android.content.res.Configuration
-import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -112,7 +111,6 @@ internal fun ProductsContent(
         uiState.listState is ProductsListState.Empty
     ) {
         ProductsFabHost(
-            horizontalSafe = horizontalSafe,
             uiState = uiState,
             onIntent = onIntent
         )
@@ -143,7 +141,6 @@ private fun ProductsStateContent(
 
 @Composable
 private fun ProductsFabHost(
-    horizontalSafe: WindowInsets,
     uiState: ProductsUiState,
     onIntent: (ProductsIntent) -> Unit,
 ) {
@@ -155,49 +152,20 @@ private fun ProductsFabHost(
     ProductEditorFabHost(
         isEditorOpen = draft != null,
         onFabClick = {
-            Log.d("MyLog", "onFabClick ${uiState.form}")
-            when (uiState.form){
-                is ProductFormState.Add -> {
+            when (uiState.form) {
+                ProductFormState.Closed -> onIntent(ProductsIntent.Form.AddClick)
+                is ProductFormState.Add, is ProductFormState.Edit ->
                     onIntent(ProductsIntent.Form.Save)
-                }
-                is ProductFormState.Edit -> {
-
-                }
-                ProductFormState.Closed -> {
-                    onIntent(ProductsIntent.Form.AddClick)
-                }
             }
         },
         onDismiss = { onIntent(ProductsIntent.Form.DismissForm) },
         sheet = {
-            when (uiState.form){
-                is ProductFormState.Add -> {
-                    ProductFormEditor(
-                        draft = uiState.form.draft,
-                        onDraftChange = { newDraft ->
-                            onIntent(ProductsIntent.Form.ChangeDraft(newDraft))
-                        }
-                    )
-                }
-                is ProductFormState.Edit -> {
-
-                }
-                else -> {}
+            if (draft != null) {
+                ProductFormEditor(
+                    draft = draft,
+                    onDraftChange = { onIntent(ProductsIntent.Form.ChangeDraft(it)) },
+                )
             }
-//            if (draft != null) {
-////                ProductFormSheet(
-////                    draft = draft,
-////                    onDraftChange = { newDraft ->
-////                        onIntent(ProductsIntent.Form.ChangeDraft(newDraft))
-////                    },
-////                )
-//                ProductFormEditor(
-//                    draft = draft,
-//                    onDraftChange = { newDraft ->
-//                        onIntent(ProductsIntent.Form.ChangeDraft(newDraft))
-//                    },
-//                )
-//            }
         },
     )
 }
@@ -277,6 +245,7 @@ private fun ProductsContentPreview() {
         ),
     )
 }
+
 @Preview(name = "Empty Light", showBackground = true, widthDp = 412, heightDp = 892)
 @Preview(
     name = "Empty Dark",
@@ -294,6 +263,7 @@ private fun ProductsEmptyPreview() {
         ),
     )
 }
+
 @Preview(name = "Menu Light", showBackground = true, widthDp = 412, heightDp = 892)
 @Preview(
     name = "Menu Dark",
@@ -315,6 +285,7 @@ private fun ProductsMenuPreview() {
         ),
     )
 }
+
 @Composable
 private fun ProductsScreenPreview(uiState: ProductsUiState) {
     ShoppingListTheme {
@@ -325,6 +296,7 @@ private fun ProductsScreenPreview(uiState: ProductsUiState) {
         )
     }
 }
+
 private val previewProducts = listOf(
     ProductCardUi(id = 1L, name = "Яблоки", quantity = "1 кг", isBought = true),
     ProductCardUi(id = 2L, name = "Яйца", quantity = "10 шт", isBought = false),

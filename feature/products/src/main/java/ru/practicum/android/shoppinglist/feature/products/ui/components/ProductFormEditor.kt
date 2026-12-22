@@ -2,10 +2,9 @@ package ru.practicum.android.shoppinglist.feature.products.ui.components
 
 import android.content.res.Configuration
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,23 +15,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,75 +38,57 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import ru.practicum.android.shoppinglist.core.designsystem.component.IconCircle
-import ru.practicum.android.shoppinglist.core.designsystem.icon.drawableRes
+import ru.practicum.android.shoppinglist.core.designsystem.component.OutlinedFormField
+import ru.practicum.android.shoppinglist.core.designsystem.format.labelRes
 import ru.practicum.android.shoppinglist.core.designsystem.theme.Dimens
 import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListTheme
 import ru.practicum.android.shoppinglist.core.model.MeasureUnit
+import ru.practicum.android.shoppinglist.core.model.QuantityRules
 import ru.practicum.android.shoppinglist.feature.products.R
 import ru.practicum.android.shoppinglist.feature.products.presentation.ProductDraft
 import ru.practicum.android.shoppinglist.feature.products.presentation.decreaseQuantity
 import ru.practicum.android.shoppinglist.feature.products.presentation.increaseQuantity
+import ru.practicum.android.shoppinglist.feature.products.presentation.parseQuantity
 import ru.practicum.android.shoppinglist.feature.products.presentation.sanitizeQuantityInput
 import ru.practicum.android.shoppinglist.feature.products.presentation.selectUnit
 import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
 
-private val labelBackgroundPadding = 4.dp
-private val fieldFocusedBorderThickness = 3.dp
-private val fieldCornerRadius = 4.dp
-
 private const val DRAG_HANDLE_RADIUS_PERCENT = 50
 private const val BUTTON_ON_SURFACE_ALPHA = 0.12f
-
-private val formUnits = listOf(
-    MeasureUnit.PIECE,
-    MeasureUnit.KILOGRAM,
-    MeasureUnit.GRAM,
-    MeasureUnit.LITER,
-    MeasureUnit.MILLILITER,
-    MeasureUnit.PACK,
-    MeasureUnit.PACKET,
-)
 
 /**
  * Содержимое нижнего листа товара.
  *
  * Фон, скругление, отступ под системную навигацию и подъём над клавиатурой
  * уже задаёт ProductEditorFabHost, поэтому здесь нет собственного Surface.
+ *
+ * Количество, которое не разбирается как число или не больше нуля, подсвечивает
+ * поле и показывает сообщение под строкой полей. Кнопка «−» неактивна, пока
+ * количество не больше минимума для выбранной единицы измерения.
+ *
+ * @param draft текущий черновик товара.
+ * @param onDraftChange вызывается с изменённым черновиком.
+ * @param autoFocus запрашивать ли фокус и показывать клавиатуру при показе листа.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ProductFormEditor(
     draft: ProductDraft,
     onDraftChange: (ProductDraft) -> Unit,
-    modifier: Modifier = Modifier,
     autoFocus: Boolean = true,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val nameFocusRequester = remember { FocusRequester() }
     val quantityFocusRequester = remember { FocusRequester() }
     var isUnitMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    val quantity = draft.parseQuantity()
 
     LaunchedEffect(autoFocus) {
         if (autoFocus) {
@@ -121,39 +97,64 @@ internal fun ProductFormEditor(
         }
     }
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = Dimens.spacing16),
     ) {
         SheetDragHandle()
-        FormSheetNameField(
-            value = draft.name,
-            onValueChange = { onDraftChange(draft.copy(name = it)) },
-            focusRequester = nameFocusRequester,
-            onNext = { quantityFocusRequester.requestFocus() },
-        )
-        Spacer(modifier = Modifier.height(Dimens.spacing16))
-        FormFieldsRow(
-            draft = draft,
-            onDraftChange = onDraftChange,
-            quantityFocusRequester = quantityFocusRequester,
-            isUnitMenuExpanded = isUnitMenuExpanded,
-            onUnitMenuExpandedChange = { isUnitMenuExpanded = it },
-        )
-        Spacer(modifier = Modifier.height(Dimens.spacing16))
-    }
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+        ) {
+            FormSheetNameField(
+                value = draft.name,
+                onValueChange = { onDraftChange(draft.copy(name = it)) },
+                focusRequester = nameFocusRequester,
+                onNext = { quantityFocusRequester.requestFocus() },
+            )
+            Spacer(modifier = Modifier.height(Dimens.spacing16))
+            FormFieldsRow(
+                draft = draft,
+                quantity = quantity,
+                onDraftChange = onDraftChange,
+                quantityFocusRequester = quantityFocusRequester,
+                isUnitMenuExpanded = isUnitMenuExpanded,
+                onUnitMenuExpandedChange = { isUnitMenuExpanded = it },
+            )
+            if (quantity == null) {
+                QuantityError()
+            }
+            Spacer(modifier = Modifier.height(Dimens.spacing16))
+        }
 
+    }
 }
 
+/**
+ * Строка количества, единиц и кнопок шага.
+ *
+ * «Плюс» активен всегда, «минус» — только пока количество больше минимума
+ * для выбранной единицы. Неверное количество подсвечивает поле и делает
+ * «минус» неактивным.
+ *
+ * @param draft черновик товара.
+ * @param quantity разобранное количество или `null`, если оно неверное.
+ * @param onDraftChange вызывается с изменённым черновиком.
+ * @param quantityFocusRequester фокус для поля количества.
+ * @param isUnitMenuExpanded открыт ли список единиц.
+ * @param onUnitMenuExpandedChange запрос на открытие или закрытие списка единиц.
+ */
 @Composable
 private fun FormFieldsRow(
     draft: ProductDraft,
+    quantity: Double?,
     onDraftChange: (ProductDraft) -> Unit,
     quantityFocusRequester: FocusRequester,
     isUnitMenuExpanded: Boolean,
     onUnitMenuExpandedChange: (Boolean) -> Unit,
 ) {
+    val canDecrease = quantity != null && quantity > QuantityRules.min(draft.unit)
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Dimens.spacing16),
@@ -161,32 +162,37 @@ private fun FormFieldsRow(
     ) {
         QuantityField(
             value = draft.quantity,
+            isError = quantity == null,
             onValueChange = { onDraftChange(draft.copy(quantity = sanitizeQuantityInput(it))) },
             focusRequester = quantityFocusRequester,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .padding(top = Dimens.spacing8
+                ),
         )
         UnitDropdown(
             selectedUnit = draft.unit,
             expanded = isUnitMenuExpanded,
             onExpandedChange = onUnitMenuExpandedChange,
-            onUnitSelected = { unit -> onDraftChange(draft.selectUnit(unit)) },
-            modifier = Modifier.weight(1f),
+            onUnitSelect = { unit -> onDraftChange(draft.selectUnit(unit)) },
+            modifier = Modifier
+                .weight(1f)
+                .padding(top = Dimens.spacing8
+                ),
         )
         Row(
-
+            modifier = Modifier.padding(top = Dimens.spacing8)
         ) {
             QuantityButton(
                 iconRes = DesignSystemR.drawable.ic_minus_24,
                 description = stringResource(R.string.products_cd_minus),
-                enable = false,
-                modifier = Modifier,
+                enabled = canDecrease,
                 onClick = { onDraftChange(draft.decreaseQuantity()) },
             )
             QuantityButton(
                 iconRes = DesignSystemR.drawable.ic_plus_24,
                 description = stringResource(R.string.products_cd_plus),
-                enable = true,
-                modifier = Modifier,
+                enabled = true,
                 onClick = { onDraftChange(draft.increaseQuantity()) },
             )
         }
@@ -215,138 +221,24 @@ private fun SheetDragHandle() {
     }
 }
 
-
 /**
- * Outlined-поле по макету. Собрано на `BasicTextField`, потому что у `OutlinedTextField`
- * рамка в фокусе всегда 2 dp, а в макете 3 dp.
+ * Выпадающий список единиц измерения.
+ *
+ * Открытие списка скрывает клавиатуру, выбор единицы сразу обновляет черновик.
+ *
+ * @param selectedUnit текущая единица или `null`.
+ * @param expanded открыт ли список.
+ * @param onExpandedChange запрос на открытие или закрытие списка.
+ * @param onUnitSelect выбранная единица.
+ * @param modifier внешний модификатор.
  */
-@Composable
-private fun FormSheetNameField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    focusRequester: FocusRequester,
-    onNext: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier
-            .fillMaxWidth()
-            .focusRequester(focusRequester),
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
-        keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.Sentences,
-            imeAction = ImeAction.Next,
-        ),
-        keyboardActions = KeyboardActions(onNext = { onNext() }),
-        singleLine = true,
-        interactionSource = interactionSource,
-
-        ) { innerTextField ->
-        ListTitleFieldDecoration(
-            text = value,
-            labelRes = R.string.products_product,
-            placeholderTextRes = R.string.products_add_new_product,
-            innerTextField = innerTextField,
-            interactionSource = interactionSource,
-        )
-    }
-}
-
-@Composable
-private fun QuantityField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    focusRequester: FocusRequester,
-    modifier: Modifier = Modifier,
-) {
-    val keyboardController = LocalSoftwareKeyboardController.current
-    val interactionSource = remember { MutableInteractionSource() }
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier
-            .focusRequester(focusRequester),
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Decimal,
-            imeAction = ImeAction.Done,
-        ),
-        singleLine = true,
-        keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
-        interactionSource = interactionSource,
-    ) { innerTextField ->
-        ListTitleFieldDecoration(
-            text = value,
-            labelRes = R.string.products_quantity,
-            placeholderTextRes = R.string.products_quantity,
-            innerTextField = innerTextField,
-            interactionSource = interactionSource,
-        )
-    }
-}
-
-
-@Composable
-private fun ListTitleFieldDecoration(
-    text: String,
-    @StringRes labelRes: Int,
-    @StringRes placeholderTextRes: Int,
-    innerTextField: @Composable () -> Unit,
-    interactionSource: MutableInteractionSource,
-) {
-    val colors = listTitleFieldColors()
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val isLabelFloating = isFocused || text.isNotEmpty()
-    val labelBackground = MaterialTheme.colorScheme.surface
-
-    OutlinedTextFieldDefaults.DecorationBox(
-        value = text,
-        innerTextField = innerTextField,
-        enabled = true,
-        singleLine = true,
-        visualTransformation = VisualTransformation.None,
-        interactionSource = interactionSource,
-        label = {
-            Text(
-                text = stringResource(labelRes),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.labelBackground(visible = isLabelFloating, color = labelBackground),
-            )
-        },
-        placeholder = {
-            Text(
-                text = stringResource(placeholderTextRes),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        colors = colors,
-        container = {
-            OutlinedTextFieldDefaults.Container(
-                enabled = true,
-                isError = false,
-                interactionSource = interactionSource,
-                colors = colors,
-                shape = RoundedCornerShape(fieldCornerRadius),
-                focusedBorderThickness = fieldFocusedBorderThickness,
-            )
-        },
-    )
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun UnitDropdown(
     selectedUnit: MeasureUnit?,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    onUnitSelected: (MeasureUnit) -> Unit,
+    onUnitSelect: (MeasureUnit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -360,6 +252,7 @@ private fun UnitDropdown(
     ) {
         UnitDropdownField(
             selectedUnit = selectedUnit,
+            expanded = expanded,
             modifier = Modifier
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
                 .fillMaxWidth(),
@@ -368,12 +261,12 @@ private fun UnitDropdown(
             expanded = expanded,
             onDismissRequest = { onExpandedChange(false) },
         ) {
-            formUnits.forEach { unit ->
+            MeasureUnit.entries.forEach { unit ->
                 DropdownMenuItem(
-                    text = { Text(text = stringResource(unit.labelRes())) },
+                    text = { Text(text = stringResource(unit.labelRes)) },
                     onClick = {
                         onExpandedChange(false)
-                        onUnitSelected(unit)
+                        onUnitSelect(unit)
                     },
                 )
             }
@@ -381,49 +274,64 @@ private fun UnitDropdown(
     }
 }
 
+/**
+ * Закрытое поле единиц: показывает выбранную единицу и стрелку списка.
+ *
+ * Поле только для чтения: нажатие открывает список, ввод в нём запрещён.
+ *
+ * @param selectedUnit текущая единица или `null`.
+ * @param expanded открыт ли список; от этого зависит поворот стрелки.
+ * @param modifier внешний модификатор.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun UnitDropdownField(
     selectedUnit: MeasureUnit?,
+    expanded: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val text = selectedUnit?.let { stringResource(it.labelRes()) } ?: ""
-    BasicTextField(
+    val text = selectedUnit?.let { stringResource(it.labelRes) } ?: ""
+    OutlinedFormField(
         value = text,
         onValueChange = {},
+        label = stringResource(R.string.products_units),
+        placeholder = stringResource(R.string.products_units),
         modifier = modifier,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
         readOnly = true,
-        singleLine = true,
-        interactionSource = interactionSource,
-    ) { innerTextField ->
-        ListTitleFieldDecoration(
-            text = text,
-            labelRes = R.string.products_units,
-            placeholderTextRes = R.string.products_units,
-            innerTextField = innerTextField,
-            interactionSource = interactionSource,
-        )
-    }
+        trailingIcon = {
+            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+        },
+    )
 }
 
+/**
+ * Круглая кнопка шага количества.
+ *
+ * В неактивном состоянии не принимает нажатия и рисует приглушённую подложку.
+ * Размеры и цвета совпадают с `IconCircle`, но доступность кнопки управляется
+ * состоянием `enabled`.
+ *
+ * @param iconRes иконка кнопки.
+ * @param description описание для TalkBack.
+ * @param enabled активна ли кнопка.
+ * @param modifier внешний модификатор.
+ * @param onClick действие по нажатию.
+ */
 @Composable
 private fun QuantityButton(
     @DrawableRes iconRes: Int,
     description: String,
-    enable: Boolean,
-    modifier: Modifier,
+    enabled: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val tint = if (enable) {
+    val tint = if (enabled) {
         MaterialTheme.colorScheme.onSurface
     } else {
         MaterialTheme.colorScheme.onSecondaryContainer
     }
-    val circleColor = if (enable){
+    val circleColor = if (enabled) {
         MaterialTheme.colorScheme.secondaryContainer
     } else {
         MaterialTheme.colorScheme.onSurface.copy(alpha = BUTTON_ON_SURFACE_ALPHA)
@@ -432,76 +340,42 @@ private fun QuantityButton(
         modifier = modifier
             .size(Dimens.iconButtonSize)
             .clip(CircleShape)
-            .toggleable(
-                value = enable,
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
                 interactionSource = interactionSource,
                 indication = ripple(color = tint),
-                role = Role.Button,
-                onValueChange = { },
+                onClick = onClick,
             )
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        IconCircle(
-            iconRes = iconRes,
-            onClick = onClick,
-            circleColor = circleColor,
-            iconTint = tint,
-        )
+        Box(
+            modifier = Modifier
+                .size(Dimens.iconCircleSize)
+                .background(circleColor, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(Dimens.iconSize),
+            )
+        }
     }
 }
 
+/** Сообщение под строкой полей, если количество неверное. */
 @Composable
 private fun QuantityError() {
     Text(
         text = stringResource(R.string.products_quantity_error),
-        modifier = Modifier.padding(start = Dimens.spacing16, top = Dimens.spacing4),
+        modifier = Modifier.padding(top = Dimens.spacing4),
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodySmall,
     )
 }
-
-/**
- * Плашка под поднятым лейблом, как в макете. Рисуется шире текста на 4 dp с каждой стороны,
- * не меняя размер лейбла, чтобы вырез в рамке остался прежним.
- */
-private fun Modifier.labelBackground(visible: Boolean, color: Color): Modifier = drawBehind {
-    if (visible) {
-        val horizontalPadding = labelBackgroundPadding.toPx()
-        drawRect(
-            color = color,
-            topLeft = Offset(-horizontalPadding, 0f),
-            size = Size(size.width + horizontalPadding * 2, size.height),
-        )
-    }
-}
-
-private fun MeasureUnit.labelRes(): Int = when (this) {
-    MeasureUnit.PIECE -> DesignSystemR.string.unit_piece
-    MeasureUnit.KILOGRAM -> DesignSystemR.string.unit_kilogram
-    MeasureUnit.GRAM -> DesignSystemR.string.unit_gram
-    MeasureUnit.LITER -> DesignSystemR.string.unit_liter
-    MeasureUnit.MILLILITER -> DesignSystemR.string.unit_milliliter
-    MeasureUnit.PACK -> DesignSystemR.string.unit_pack
-    MeasureUnit.PACKET -> DesignSystemR.string.unit_packet
-}
-
-@Composable
-private fun listTitleFieldColors(): TextFieldColors {
-    val scheme = MaterialTheme.colorScheme
-    return OutlinedTextFieldDefaults.colors(
-        focusedTextColor = scheme.onSurface,
-        unfocusedTextColor = scheme.onSurface,
-        cursorColor = scheme.secondary,
-        focusedBorderColor = scheme.secondary,
-        unfocusedBorderColor = scheme.outline,
-        focusedLabelColor = scheme.secondary,
-        unfocusedLabelColor = scheme.onSurfaceVariant,
-        focusedPlaceholderColor = scheme.onSurfaceVariant,
-        unfocusedPlaceholderColor = scheme.onSurfaceVariant,
-    )
-}
-
 
 @Preview(name = "Light", showBackground = true, widthDp = 412)
 @Preview(
@@ -511,7 +385,7 @@ private fun listTitleFieldColors(): TextFieldColors {
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 @Composable
-private fun ProductFormSheetPreview() {
+private fun ProductFormEditorPreview() {
     ShoppingListTheme {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             ProductFormEditor(

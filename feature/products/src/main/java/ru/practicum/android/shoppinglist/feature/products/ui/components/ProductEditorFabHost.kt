@@ -82,6 +82,7 @@ internal fun ProductEditorFabHost(
     BackHandler(enabled = isEditorOpen) { onDismiss() }
 
     val editorPaneTitle = stringResource(R.string.products_add_new_product)
+    val horizontalSafe = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
     val navigationBarsBottom = WindowInsets.navigationBars
         .asPaddingValues()
         .calculateBottomPadding()
@@ -90,7 +91,9 @@ internal fun ProductEditorFabHost(
         label = "fabDockInset",
     )
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier
+        .windowInsetsPadding(horizontalSafe)
+        .fillMaxSize()) {
         EditorScrim(
             visible = isEditorOpen,
             onDismiss = onDismiss,
@@ -175,7 +178,6 @@ private fun EditorFab(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .padding(horizontal = Dimens.fabMarginHorizontal),
         contentAlignment = Alignment.CenterEnd,
     ) {
