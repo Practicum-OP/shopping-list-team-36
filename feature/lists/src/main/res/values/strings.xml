@@ -23,6 +23,7 @@
     <string name="lists_cd_dark_theme_on">Включить ночную тему</string>
     <string name="lists_cd_dark_theme_off">Выключить ночную тему</string>
     <string name="lists_cd_clear_search">Очистить поиск</string>
+    <string name="lists_cd_close_search">Закрыть поиск</string>
     <string name="lists_cd_rename_list">Переименовать список</string>
     <string name="lists_cd_copy_list">Копировать список</string>
     <string name="lists_cd_delete_list">Удалить список</string>
