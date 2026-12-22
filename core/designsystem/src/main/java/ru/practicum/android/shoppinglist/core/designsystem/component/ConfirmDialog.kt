@@ -17,17 +17,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import ru.practicum.android.shoppinglist.core.designsystem.R
 import ru.practicum.android.shoppinglist.core.designsystem.theme.Dimens
 import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListTheme
+
+private const val SCRIM_ALPHA = 0.32f
 
 /**
  * Общий диалог подтверждения удаления.
@@ -59,6 +64,9 @@ fun ConfirmDialog(
             usePlatformDefaultWidth = false,
         ),
     ) {
+        // По макету затемнение фона 32%, у Dialog по умолчанию системное, около 60%
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { dialogWindow?.setDimAmount(SCRIM_ALPHA) }
         ConfirmDialogContent(
             title = title,
             onConfirm = onConfirm,
