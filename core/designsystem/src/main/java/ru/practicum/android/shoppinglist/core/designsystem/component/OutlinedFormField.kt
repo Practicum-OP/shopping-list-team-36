@@ -93,7 +93,7 @@ private fun OutlinedFormFieldDecoration(
     isError: Boolean,
     trailingIcon: @Composable (() -> Unit)?,
 ) {
-    val colors = formFieldColors()
+    val colors = formFieldColors(isFilled = text.isNotEmpty())
     val isFocused by interactionSource.collectIsFocusedAsState()
     val isLabelFloating = isFocused || text.isNotEmpty()
     val labelBackground = MaterialTheme.colorScheme.surface
@@ -122,6 +122,11 @@ private fun OutlinedFormFieldDecoration(
         },
         trailingIcon = trailingIcon,
         colors = colors,
+        contentPadding = if (trailingIcon != null) {
+            OutlinedTextFieldDefaults.contentPadding(end = 0.dp)
+        } else {
+            OutlinedTextFieldDefaults.contentPadding()
+        },
         container = {
             OutlinedTextFieldDefaults.Container(
                 enabled = true,
@@ -152,16 +157,16 @@ private fun Modifier.labelBackground(visible: Boolean, color: Color): Modifier =
 
 /** Цвета поля формы: текст, курсор, рамка, подпись и плейсхолдер. */
 @Composable
-private fun formFieldColors(): TextFieldColors {
+private fun formFieldColors(isFilled: Boolean): TextFieldColors {
     val scheme = MaterialTheme.colorScheme
     return OutlinedTextFieldDefaults.colors(
         focusedTextColor = scheme.onSurface,
         unfocusedTextColor = scheme.onSurface,
         cursorColor = scheme.secondary,
         focusedBorderColor = scheme.secondary,
-        unfocusedBorderColor = scheme.outline,
+        unfocusedBorderColor = if (isFilled) scheme.primary else scheme.outline,
         focusedLabelColor = scheme.secondary,
-        unfocusedLabelColor = scheme.onSurfaceVariant,
+        unfocusedLabelColor = if (isFilled) scheme.primary else scheme.onSurfaceVariant,
         focusedPlaceholderColor = scheme.onSurfaceVariant,
         unfocusedPlaceholderColor = scheme.onSurfaceVariant,
     )

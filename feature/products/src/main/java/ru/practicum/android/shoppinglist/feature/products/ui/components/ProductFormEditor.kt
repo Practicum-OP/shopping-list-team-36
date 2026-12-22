@@ -63,6 +63,7 @@ import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
 
 private const val DRAG_HANDLE_RADIUS_PERCENT = 50
 private const val BUTTON_ON_SURFACE_ALPHA = 0.12f
+private const val DISABLED_ICON_ALPHA = 0.38f
 
 /**
  * Содержимое нижнего листа товара.
@@ -329,7 +330,7 @@ private fun QuantityButton(
     val tint = if (enabled) {
         MaterialTheme.colorScheme.onSurface
     } else {
-        MaterialTheme.colorScheme.onSecondaryContainer
+        MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = DISABLED_ICON_ALPHA)
     }
     val circleColor = if (enabled) {
         MaterialTheme.colorScheme.secondaryContainer

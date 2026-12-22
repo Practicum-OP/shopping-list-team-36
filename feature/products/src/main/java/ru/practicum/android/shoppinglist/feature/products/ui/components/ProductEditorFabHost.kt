@@ -91,9 +91,7 @@ internal fun ProductEditorFabHost(
         label = "fabDockInset",
     )
 
-    Box(modifier = modifier
-        .windowInsetsPadding(horizontalSafe)
-        .fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize()) {
         EditorScrim(
             visible = isEditorOpen,
             onDismiss = onDismiss,
@@ -104,7 +102,9 @@ internal fun ProductEditorFabHost(
             onFabClick = onFabClick,
             dockInset = dockInset,
             editorPaneTitle = editorPaneTitle,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(horizontalSafe),
             sheet = sheet,
         )
     }
