@@ -8,6 +8,7 @@
     <string name="products_add_new_product">Добавить новый товар</string>
     <string name="products_quantity">Количество</string>
     <string name="products_units">Единицы</string>
+    <string name="products_quantity_error">Количество должно быть больше 0</string>
 
     <!-- Настройки -->
     <string name="products_sort">Сортировка</string>
