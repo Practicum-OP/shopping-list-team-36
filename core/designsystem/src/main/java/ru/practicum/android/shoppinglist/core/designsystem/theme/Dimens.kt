@@ -21,6 +21,12 @@ object Dimens {
     val cornerRadius = 12.dp          // карточка
     val sheetCornerRadius = 16.dp     // нижний лист
     val strokeWidth = 1.dp            // рамка карточки
+    val sortMenuCornerRadius = 4.dp
+
+    // Выпадающее меню выбора сортировки
+    val sortMenuWidth = 280.dp
+    val sortMenuItemHeight = 56.dp
+    val sortMenuShadowElevation = 3.dp
 
     // Иконки
     val iconSize = 24.dp
