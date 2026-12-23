@@ -995,6 +995,20 @@ class ProductsViewModelOverlayTest : ProductsViewModelTestBase() {
     }
 
     @Test
+    fun deleteBoughtDoesNotOpenDialogWhenNothingIsBought() = runTest(dispatcher) {
+        interactor.seed(
+            product(id = 1L, name = "Яблоки", position = 0),
+            product(id = 2L, name = "Молоко", position = 1),
+        )
+        val viewModel = viewModel()
+
+        viewModel.onIntent(ProductsIntent.Overlay.DeleteBought)
+
+        assertEquals(DeleteDialogState.None, viewModel.uiState.value.dialog)
+        assertTrue(interactor.deleteBoughtCalls.isEmpty())
+    }
+
+    @Test
     fun deleteItemOpensDialogAndDeletesOnlyAfterConfirm() = runTest(dispatcher) {
         interactor.seed(
             product(id = 1L, name = "Яблоки", position = 0),

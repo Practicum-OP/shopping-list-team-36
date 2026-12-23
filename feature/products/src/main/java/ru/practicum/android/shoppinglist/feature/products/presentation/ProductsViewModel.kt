@@ -84,7 +84,8 @@ class ProductsViewModel(
     }
 
     private fun openDeleteDialog(target: DeleteDialogState) {
-        if (store.state.listState !is ProductsListState.Content) return
+        val content = store.state.listState as? ProductsListState.Content ?: return
+        if (target == DeleteDialogState.DeleteBought && content.items.none { it.isBought }) return
 
         store.formVersion++
         store.update {

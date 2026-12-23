@@ -107,6 +107,8 @@ internal fun ProductsContent(
             onSortModeSelect = { mode ->
                 onIntent(ProductsIntent.ListAction.SortModeChange(mode))
             },
+            onDeleteAllClick = { onIntent(ProductsIntent.Overlay.DeleteAll) },
+            onDeleteBoughtClick = { onIntent(ProductsIntent.Overlay.DeleteBought) },
         )
     }
 
@@ -118,6 +120,8 @@ internal fun ProductsContent(
             onIntent = onIntent
         )
     }
+
+    ProductsDialogHost(dialog = uiState.dialog, onIntent = onIntent)
 }
 
 @Composable

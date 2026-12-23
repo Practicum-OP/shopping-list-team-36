@@ -70,12 +70,17 @@ internal fun ProductsMenuSheet(
     horizontalSafe: WindowInsets,
     onDismiss: () -> Unit,
     onSortModeSelect: (SortMode) -> Unit,
+    onDeleteAllClick: () -> Unit,
+    onDeleteBoughtClick: () -> Unit,
 ) {
     val currentSortMode = when (listState) {
         is ProductsListState.Content -> listState.sortMode
         is ProductsListState.Empty -> listState.sortMode
         else -> null
     }
+    val content = listState as? ProductsListState.Content
+    val hasProducts = content?.items?.isNotEmpty() == true
+    val hasBoughtProducts = content?.items?.any { it.isBought } == true
     ModalBottomSheet(
         modifier = Modifier
             .windowInsetsPadding(horizontalSafe)
@@ -88,6 +93,8 @@ internal fun ProductsMenuSheet(
         ProductsMenuContent(
             currentSortMode = currentSortMode,
             onSortModeSelect = onSortModeSelect,
+            onDeleteAllClick = onDeleteAllClick.takeIf { hasProducts },
+            onDeleteBoughtClick = onDeleteBoughtClick.takeIf { hasBoughtProducts },
         )
     }
 }
@@ -96,6 +103,8 @@ internal fun ProductsMenuSheet(
 private fun ProductsMenuContent(
     currentSortMode: SortMode?,
     onSortModeSelect: (SortMode) -> Unit,
+    onDeleteAllClick: (() -> Unit)?,
+    onDeleteBoughtClick: (() -> Unit)?,
 ) {
     Column {
         SortModeMenu(
@@ -103,18 +112,20 @@ private fun ProductsMenuContent(
             onSortModeSelect = onSortModeSelect,
         )
 
-        MenuTrailingIcon(
-            iconPainter = painterResource(DesignSystemR.drawable.ic_trash_24),
-            title = stringResource(R.string.products_delete_all),
-            // Реализация в другой задаче
-            onClick = {},
-        )
-        MenuTrailingIcon(
-            iconPainter = painterResource(DesignSystemR.drawable.ic_clear_24),
-            title = stringResource(R.string.products_clean_purchased),
-            // Реализация в другой задаче
-            onClick = {},
-        )
+        if (onDeleteAllClick != null) {
+            MenuTrailingIcon(
+                iconPainter = painterResource(DesignSystemR.drawable.ic_trash_24),
+                title = stringResource(R.string.products_delete_all),
+                onClick = onDeleteAllClick,
+            )
+        }
+        if (onDeleteBoughtClick != null) {
+            MenuTrailingIcon(
+                iconPainter = painterResource(DesignSystemR.drawable.ic_clear_24),
+                title = stringResource(R.string.products_clean_purchased),
+                onClick = onDeleteBoughtClick,
+            )
+        }
     }
 }
 
