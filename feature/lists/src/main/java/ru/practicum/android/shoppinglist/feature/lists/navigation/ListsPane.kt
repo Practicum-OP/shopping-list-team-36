@@ -10,6 +10,7 @@ import ru.practicum.android.shoppinglist.feature.lists.ui.ListsScreen
  * @param selectedListId список, открытый в правой панели; его карточка подсвечена.
  * @param onListClick выбор списка.
  * @param onSelectedListMissing выбранный список удалили, правую панель нужно очистить.
+ * @param onHasListsChange появились первые списки или удалили последний.
  * @param modifier внешний модификатор.
  */
 @Composable
@@ -18,11 +19,13 @@ fun ListsPane(
     onListClick: (listId: Long) -> Unit,
     onSelectedListMissing: () -> Unit,
     modifier: Modifier = Modifier,
+    onHasListsChange: (Boolean) -> Unit = {},
 ) {
     ListsScreen(
         onListClick = onListClick,
         modifier = modifier,
         selectedListId = selectedListId,
         onSelectedListMissing = onSelectedListMissing,
+        onHasListsChange = onHasListsChange,
     )
 }

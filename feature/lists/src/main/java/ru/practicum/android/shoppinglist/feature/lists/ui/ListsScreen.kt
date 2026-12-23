@@ -68,6 +68,7 @@ internal fun ListsScreen(
     modifier: Modifier = Modifier,
     selectedListId: Long? = null,
     onSelectedListMissing: () -> Unit = {},
+    onHasListsChange: (Boolean) -> Unit = {},
     viewModel: ListsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -88,15 +89,17 @@ internal fun ListsScreen(
         }
     }
 
-    // Выбранный на планшете список удалили: правая панель должна вернуться к заглушке.
-    // В поиске видна только часть списков, поэтому проверяем по полному списку.
+    // Для планшета: есть ли списки вообще и не удалили ли выбранный.
+    // В поиске видна только часть списков, поэтому смотрим только на полный список.
     val currentOnSelectedListMissing by rememberUpdatedState(onSelectedListMissing)
+    val currentOnHasListsChange by rememberUpdatedState(onHasListsChange)
     LaunchedEffect(uiState, selectedListId) {
         val lists = when (val state = uiState) {
             is ListsUiState.Content -> state.lists
             ListsUiState.Empty -> emptyList()
             else -> return@LaunchedEffect
         }
+        currentOnHasListsChange(lists.isNotEmpty())
         if (selectedListId != null && lists.none { it.id == selectedListId }) currentOnSelectedListMissing()
     }
 

@@ -46,6 +46,9 @@ private val listsPaneWidth = 360.dp
  * выбранного списка справа. Условие по высоте нужно, чтобы телефон в горизонтальной
  * ориентации, где ширина тоже больше 600 dp, оставался с привычной вёрсткой.
  *
+ * Пока списков нет, экран не делится: списки с пустым состоянием на всю ширину, как на телефоне,
+ * потому что выбирать для правой панели нечего.
+ *
  * Выбранный список хранится здесь и переживает поворот экрана.
  *
  * @param onOpenList открыть экран товаров на телефоне.
@@ -53,18 +56,21 @@ private val listsPaneWidth = 360.dp
 @Composable
 internal fun ListsDestination(onOpenList: (listId: Long) -> Unit) {
     var selectedListId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var hasLists by rememberSaveable { mutableStateOf(true) }
 
-    if (isTwoPaneLayout()) {
+    if (isTwoPaneLayout() && hasLists) {
         ListsDetailLayout(
             selectedListId = selectedListId,
             onSelectList = { selectedListId = it },
             onClearSelection = { selectedListId = null },
+            onHasListsChange = { hasLists = it },
         )
     } else {
         ListsPane(
             selectedListId = null,
             onListClick = onOpenList,
-            onSelectedListMissing = {},
+            onSelectedListMissing = { selectedListId = null },
+            onHasListsChange = { hasLists = it },
         )
     }
 }
@@ -85,6 +91,7 @@ private fun ListsDetailLayout(
     selectedListId: Long?,
     onSelectList: (Long) -> Unit,
     onClearSelection: () -> Unit,
+    onHasListsChange: (Boolean) -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -95,6 +102,7 @@ private fun ListsDetailLayout(
             selectedListId = selectedListId,
             onListClick = onSelectList,
             onSelectedListMissing = onClearSelection,
+            onHasListsChange = onHasListsChange,
             modifier = Modifier
                 .width(listsPaneWidth)
                 .fillMaxHeight()
