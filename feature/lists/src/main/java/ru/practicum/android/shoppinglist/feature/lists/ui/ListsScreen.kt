@@ -1,14 +1,13 @@
 package ru.practicum.android.shoppinglist.feature.lists.ui
 
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -57,6 +56,8 @@ import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsIntent
 import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsUiState
 import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsViewModel
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.ListCard
+import ru.practicum.android.shoppinglist.feature.lists.ui.components.ListsSearchOverlay
+import ru.practicum.android.shoppinglist.feature.lists.ui.components.ListsSearchTopBar
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.ListsTopBar
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.SwipeableListCard
 import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
@@ -69,6 +70,7 @@ internal fun ListsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val dialog by viewModel.dialog.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val currentOnListClick by rememberUpdatedState(onListClick)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
@@ -89,6 +91,7 @@ internal fun ListsScreen(
         dialog = dialog,
         onIntent = viewModel::onIntent,
         modifier = modifier,
+        searchQuery = searchQuery,
     )
 }
 
@@ -98,18 +101,14 @@ private fun ListsContent(
     dialog: ListsDialog?,
     onIntent: (ListsIntent) -> Unit,
     modifier: Modifier = Modifier,
+    searchQuery: String? = null,
 ) {
+    BackHandler(enabled = searchQuery != null) { onIntent(ListsIntent.CloseSearch) }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,
-        topBar = {
-            ListsTopBar(
-                isDarkTheme = MaterialTheme.isDarkTheme,
-                onSearchClick = { onIntent(ListsIntent.OpenSearch) },
-                onDeleteAllClick = { onIntent(ListsIntent.DeleteAllLists) },
-                onThemeClick = { onIntent(ListsIntent.ToggleTheme) },
-            )
-        },
+        topBar = { ListsScreenTopBar(searchQuery = searchQuery, onIntent = onIntent) },
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (uiState) {
@@ -120,7 +119,8 @@ private fun ListsContent(
                     onIntent = onIntent,
                     deletingListId = (dialog as? ListsDialog.Delete)?.listId,
                 )
-                is ListsUiState.EmptySearch -> EmptySearch(innerPadding = innerPadding)
+                // «Ничего не найдено» показывает панель поиска поверх контента
+                is ListsUiState.EmptySearch -> Unit
                 // Загрузка из локальной БД мгновенная, отдельного кадра в макете нет
                 ListsUiState.Loading -> Unit
                 // Макета нет, сделаем отдельно
@@ -136,10 +136,34 @@ private fun ListsContent(
                     .padding(innerPadding)
                     .padding(end = Dimens.fabMarginHorizontal, bottom = Dimens.fabMarginBottom),
             )
+
+            if (searchQuery != null) {
+                ListsSearchOverlay(
+                    query = searchQuery,
+                    uiState = uiState,
+                    onIntent = onIntent,
+                    topPadding = innerPadding.calculateTopPadding(),
+                )
+            }
         }
     }
 
     ListsDialogHost(dialog = dialog, onIntent = onIntent)
+}
+
+/** В режиме поиска вместо обычной верхней панели шапка поиска. */
+@Composable
+private fun ListsScreenTopBar(searchQuery: String?, onIntent: (ListsIntent) -> Unit) {
+    if (searchQuery != null) {
+        ListsSearchTopBar(query = searchQuery, onIntent = onIntent)
+    } else {
+        ListsTopBar(
+            isDarkTheme = MaterialTheme.isDarkTheme,
+            onSearchClick = { onIntent(ListsIntent.OpenSearch) },
+            onDeleteAllClick = { onIntent(ListsIntent.DeleteAllLists) },
+            onThemeClick = { onIntent(ListsIntent.ToggleTheme) },
+        )
+    }
 }
 
 /**
@@ -163,25 +187,6 @@ private fun EmptyLists(innerPadding: PaddingValues) {
                 end = innerPadding.calculateEndPadding(layoutDirection),
                 bottom = topPadding,
             ),
-    )
-}
-
-/**
- * По макету заглушка стоит по центру между панелью поиска и клавиатурой.
- */
-@Composable
-private fun EmptySearch(innerPadding: PaddingValues) {
-    PlaceholderMessage(
-        imageRes = MaterialTheme.shoppingListImages.emptySearch,
-        title = stringResource(R.string.lists_search_empty),
-        description = stringResource(R.string.lists_search_empty_description),
-        contentMaxWidth = Dimens.searchPlaceholderImageWidth,
-        textTopPadding = Dimens.searchPlaceholderTextTopPadding,
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding)
-            .consumeWindowInsets(innerPadding)
-            .imePadding(),
     )
 }
 
@@ -275,7 +280,12 @@ private fun ListsContentPreview() {
 @Composable
 private fun ListsEmptySearchPreview() {
     ShoppingListTheme {
-        ListsContent(uiState = ListsUiState.EmptySearch(query = "Пар"), dialog = null, onIntent = {})
+        ListsContent(
+            uiState = ListsUiState.EmptySearch(query = "Пар"),
+            dialog = null,
+            onIntent = {},
+            searchQuery = "Пар",
+        )
     }
 }
 

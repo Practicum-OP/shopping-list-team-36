@@ -97,18 +97,21 @@ private val DarkColorScheme = darkColorScheme(
 @Immutable
 data class ShoppingListColors(
     val settingCurrentValue: Color,
+    val settingCurrentValueHighlighted: Color,
     val dividerProduct: Color,
     val cardBackground: Color,
 )
 
 private val LightShoppingListColors = ShoppingListColors(
     settingCurrentValue = LightSettingCurrentValue,
+    settingCurrentValueHighlighted = LightSettingCurrentValueHighlighted,
     dividerProduct = LightDividerProduct,
     cardBackground = LightSurface,
 )
 
 private val DarkShoppingListColors = ShoppingListColors(
     settingCurrentValue = DarkSettingCurrentValue,
+    settingCurrentValueHighlighted = DarkSettingCurrentValueHighlighted,
     dividerProduct = DarkDividerProduct,
     cardBackground = DarkInverseOnSurface,
 )
