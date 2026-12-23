@@ -58,6 +58,9 @@ private const val OPEN_FLING_VELOCITY = 1_000f
  * появляется [fullSwipeAction]; если отпустить её там, вызывается [onFullSwipe],
  * а карточка возвращается на место.
  *
+ * Пока [isFullSwipeHeld] включён, карточка остаётся сдвинутой до конца с [fullSwipeAction] по центру,
+ * например пока открыт диалог подтверждения удаления. После выключения она возвращается на место.
+ *
  * Кнопки действий скрыты от TalkBack, пока свайп закрыт. Для TalkBack
  * действия стоит продублировать через `customActions` на [content].
  *
@@ -67,6 +70,7 @@ private const val OPEN_FLING_VELOCITY = 1_000f
  * @param actions кнопки действий, например [SwipeActionButton].
  * @param fullSwipeAction кнопка, которая показывается при свайпе до конца.
  * @param modifier внешний модификатор.
+ * @param isFullSwipeHeld держать ли карточку сдвинутой до конца.
  * @param content карточка.
  */
 @Composable
@@ -77,6 +81,7 @@ fun SwipeActionsBox(
     actions: @Composable RowScope.() -> Unit,
     fullSwipeAction: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    isFullSwipeHeld: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val gapPx = with(LocalDensity.current) { Dimens.spacing16.toPx() }
@@ -91,9 +96,9 @@ fun SwipeActionsBox(
         val isRevealed by remember { derivedStateOf { offsetPx < 0f } }
         val isFullSwipe by remember(fullSwipePx) { derivedStateOf { offsetPx < -fullSwipePx } }
 
-        LaunchedEffect(isOpen, isDragging, revealPx) {
+        LaunchedEffect(isOpen, isDragging, revealPx, isFullSwipeHeld, widthPx) {
             if (isDragging) return@LaunchedEffect
-            val target = if (isOpen) -revealPx else 0f
+            val target = restOffset(isFullSwipeHeld, isOpen, widthPx, revealPx)
             animate(initialValue = offsetPx, targetValue = target) { value, _ -> offsetPx = value }
         }
 
@@ -159,6 +164,14 @@ private fun BoxScope.SwipeActionsLayer(
 }
 
 private enum class SwipeTarget { Closed, Open, FullSwipe }
+
+/** Сдвиг карточки в покое: до конца, пока свайп удержан, на ширину кнопок, пока открыт, иначе на месте. */
+private fun restOffset(isFullSwipeHeld: Boolean, isOpen: Boolean, widthPx: Float, revealPx: Float): Float =
+    when {
+        isFullSwipeHeld -> -widthPx
+        isOpen -> -revealPx
+        else -> 0f
+    }
 
 /** Куда встать карточке после того, как её отпустили. */
 private fun settleTarget(offsetPx: Float, velocity: Float, revealPx: Float, fullSwipePx: Float): SwipeTarget =

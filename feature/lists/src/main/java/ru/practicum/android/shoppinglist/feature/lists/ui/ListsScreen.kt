@@ -117,6 +117,7 @@ private fun ListsContent(
                     uiState = uiState,
                     innerPadding = innerPadding,
                     onIntent = onIntent,
+                    deletingListId = (dialog as? ListsDialog.Delete)?.listId,
                 )
                 // «Ничего не найдено» показывает панель поиска поверх контента
                 is ListsUiState.EmptySearch -> Unit
@@ -195,6 +196,7 @@ private fun ListsColumn(
     uiState: ListsUiState,
     innerPadding: PaddingValues,
     onIntent: (ListsIntent) -> Unit,
+    deletingListId: Long? = null,
 ) {
     val lists = when (uiState) {
         is ListsUiState.Content -> uiState.lists
@@ -236,6 +238,7 @@ private fun ListsColumn(
                 },
                 isAnyOpen = openedListId != null,
                 onCloseSwipe = { openedListId = null },
+                isPendingDelete = list.id == deletingListId,
             )
         }
     }

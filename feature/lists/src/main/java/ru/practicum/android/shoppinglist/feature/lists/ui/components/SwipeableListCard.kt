@@ -30,6 +30,7 @@ private fun ListSwipeActions(
 /**
  * Карточка списка со свайпом: переименовать, копировать, удалить.
  * Пока открыт любой свайп, тап по карточке только закрывает его.
+ * Пока открыт диалог удаления этого списка ([isPendingDelete]), карточка остаётся смахнутой до конца.
  */
 @Composable
 internal fun SwipeableListCard(
@@ -39,6 +40,7 @@ internal fun SwipeableListCard(
     onIntent: (ListsIntent) -> Unit,
     isAnyOpen: Boolean,
     onCloseSwipe: () -> Unit,
+    isPendingDelete: Boolean = false,
 ) {
     val renameLabel = stringResource(R.string.lists_cd_rename_list)
     val copyLabel = stringResource(R.string.lists_cd_copy_list)
@@ -48,6 +50,7 @@ internal fun SwipeableListCard(
         isOpen = isOpen,
         onOpenChange = onOpenChange,
         onFullSwipe = { onIntent(ListsIntent.DeleteList(list)) },
+        isFullSwipeHeld = isPendingDelete,
         actions = {
             ListSwipeActions(
                 renameLabel = renameLabel,
