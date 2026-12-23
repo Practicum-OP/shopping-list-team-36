@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -28,7 +26,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import ru.practicum.android.shoppinglist.core.designsystem.component.PlaceholderMessage
-import ru.practicum.android.shoppinglist.core.designsystem.component.fabListReservedHeight
 import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListTheme
 import ru.practicum.android.shoppinglist.core.designsystem.theme.shoppingListImages
 import ru.practicum.android.shoppinglist.core.model.SortMode
@@ -40,9 +37,9 @@ import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsI
 import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsListState
 import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsUiState
 import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsViewModel
-import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductCard
 import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductEditorFabHost
 import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductFormEditor
+import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductsReorderableList
 
 @Composable
 internal fun ProductsScreen(
@@ -133,7 +130,7 @@ private fun ProductsStateContent(
     Box(modifier = Modifier.fillMaxSize()) {
         when (productsListState) {
             is ProductsListState.Empty -> EmptyProducts(innerPadding = innerPadding)
-            is ProductsListState.Content -> ProductsColumn(
+            is ProductsListState.Content -> ProductsReorderableList(
                 content = productsListState,
                 innerPadding = innerPadding,
                 onIntent = onIntent,
@@ -199,37 +196,6 @@ private fun EmptyProducts(innerPadding: PaddingValues) {
                 bottom = topPadding,
             ),
     )
-}
-
-@Composable
-private fun ProductsColumn(
-    content: ProductsListState.Content,
-    innerPadding: PaddingValues,
-    onIntent: (ProductsIntent) -> Unit,
-) {
-    val isSortMode = content.sortMode == SortMode.MANUAL
-    val products = content.items
-    val layoutDirection = LocalLayoutDirection.current
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        // Боковые insets нужны в горизонтальной ориентации, чтобы карточки не заходили под вырез камеры
-        contentPadding = PaddingValues(
-            start = innerPadding.calculateStartPadding(layoutDirection),
-            end = innerPadding.calculateEndPadding(layoutDirection),
-            top = innerPadding.calculateTopPadding(),
-            bottom = fabListReservedHeight(),
-        ),
-    ) {
-        items(items = products, key = { it.id }) { product ->
-            ProductCard(
-                product = product,
-                isSortMode = isSortMode,
-                onBoughtChange = { onIntent(ProductsIntent.ListAction.ToggleBought(productId = product.id)) },
-                isDragging = false,
-                // Перетаскивания будут реализованы в другой задаче
-            )
-        }
-    }
 }
 
 @Preview(name = "Content Light", showBackground = true, widthDp = 412, heightDp = 892)
