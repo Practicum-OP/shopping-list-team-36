@@ -31,6 +31,7 @@ private fun ListSwipeActions(
  * Карточка списка со свайпом: переименовать, копировать, удалить.
  * Пока открыт любой свайп, тап по карточке только закрывает его.
  * Пока открыт диалог удаления этого списка ([isPendingDelete]), карточка остаётся смахнутой до конца.
+ * [isSelected] подсвечивает список, открытый в правой панели на планшете.
  */
 @Composable
 internal fun SwipeableListCard(
@@ -41,6 +42,7 @@ internal fun SwipeableListCard(
     isAnyOpen: Boolean,
     onCloseSwipe: () -> Unit,
     isPendingDelete: Boolean = false,
+    isSelected: Boolean = false,
 ) {
     val renameLabel = stringResource(R.string.lists_cd_rename_list)
     val copyLabel = stringResource(R.string.lists_cd_copy_list)
@@ -73,6 +75,7 @@ internal fun SwipeableListCard(
         ListCard(
             title = list.title,
             icon = list.icon,
+            selected = isSelected,
             onClick = {
                 if (isAnyOpen) onCloseSwipe() else onIntent(ListsIntent.OpenList(list.id))
             },

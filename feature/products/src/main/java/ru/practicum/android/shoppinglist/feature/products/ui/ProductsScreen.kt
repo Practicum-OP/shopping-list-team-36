@@ -46,7 +46,7 @@ import ru.practicum.android.shoppinglist.feature.products.ui.components.ProductF
 
 @Composable
 internal fun ProductsScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     viewModel: ProductsViewModel = koinViewModel(),
 ) {
@@ -76,7 +76,7 @@ internal fun ProductsScreen(
 internal fun ProductsContent(
     uiState: ProductsUiState,
     onIntent: (ProductsIntent) -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
 

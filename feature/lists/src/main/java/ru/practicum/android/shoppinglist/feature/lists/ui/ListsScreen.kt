@@ -66,6 +66,8 @@ import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
 internal fun ListsScreen(
     onListClick: (listId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    selectedListId: Long? = null,
+    onSelectedListMissing: () -> Unit = {},
     viewModel: ListsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -86,12 +88,25 @@ internal fun ListsScreen(
         }
     }
 
+    // Выбранный на планшете список удалили: правая панель должна вернуться к заглушке.
+    // В поиске видна только часть списков, поэтому проверяем по полному списку.
+    val currentOnSelectedListMissing by rememberUpdatedState(onSelectedListMissing)
+    LaunchedEffect(uiState, selectedListId) {
+        val lists = when (val state = uiState) {
+            is ListsUiState.Content -> state.lists
+            ListsUiState.Empty -> emptyList()
+            else -> return@LaunchedEffect
+        }
+        if (selectedListId != null && lists.none { it.id == selectedListId }) currentOnSelectedListMissing()
+    }
+
     ListsContent(
         uiState = uiState,
         dialog = dialog,
         onIntent = viewModel::onIntent,
         modifier = modifier,
         searchQuery = searchQuery,
+        selectedListId = selectedListId,
     )
 }
 
@@ -102,6 +117,7 @@ private fun ListsContent(
     onIntent: (ListsIntent) -> Unit,
     modifier: Modifier = Modifier,
     searchQuery: String? = null,
+    selectedListId: Long? = null,
 ) {
     BackHandler(enabled = searchQuery != null) { onIntent(ListsIntent.CloseSearch) }
 
@@ -118,6 +134,7 @@ private fun ListsContent(
                     innerPadding = innerPadding,
                     onIntent = onIntent,
                     deletingListId = (dialog as? ListsDialog.Delete)?.listId,
+                    selectedListId = selectedListId,
                 )
                 // «Ничего не найдено» показывает панель поиска поверх контента
                 is ListsUiState.EmptySearch -> Unit
@@ -197,6 +214,7 @@ private fun ListsColumn(
     innerPadding: PaddingValues,
     onIntent: (ListsIntent) -> Unit,
     deletingListId: Long? = null,
+    selectedListId: Long? = null,
 ) {
     val lists = when (uiState) {
         is ListsUiState.Content -> uiState.lists
@@ -239,6 +257,7 @@ private fun ListsColumn(
                 isAnyOpen = openedListId != null,
                 onCloseSwipe = { openedListId = null },
                 isPendingDelete = list.id == deletingListId,
+                isSelected = list.id == selectedListId,
             )
         }
     }
