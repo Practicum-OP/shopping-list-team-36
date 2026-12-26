@@ -66,7 +66,7 @@ class ProductsViewModel(
             ProductsIntent.Overlay.DeleteAll -> openDeleteDialog(DeleteDialogState.DeleteAll)
             ProductsIntent.Overlay.DeleteBought -> openDeleteDialog(DeleteDialogState.DeleteBought)
             is ProductsIntent.Overlay.DeleteItem ->
-                openDeleteDialog(DeleteDialogState.DeleteItem(intent.productId))
+                openDeleteDialog(DeleteDialogState.DeleteItem(intent.productId, intent.productName))
             ProductsIntent.Overlay.ConfirmDelete -> confirmDelete()
             ProductsIntent.Overlay.DismissDialog -> setDialog(DeleteDialogState.None)
         }
@@ -87,7 +87,8 @@ class ProductsViewModel(
     }
 
     private fun openDeleteDialog(target: DeleteDialogState) {
-        if (store.state.listState !is ProductsListState.Content) return
+        val content = store.state.listState as? ProductsListState.Content ?: return
+        if (target == DeleteDialogState.DeleteBought && content.items.none { it.isBought }) return
 
         store.formVersion++
         store.update {
