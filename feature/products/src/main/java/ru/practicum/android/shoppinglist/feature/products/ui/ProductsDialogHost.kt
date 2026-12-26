@@ -24,8 +24,11 @@ internal fun ProductsDialogHost(
             onConfirm = { onIntent(ProductsIntent.Overlay.ConfirmDelete) },
             onDismiss = { onIntent(ProductsIntent.Overlay.DismissDialog) },
         )
-        DeleteDialogState.None,
-        is DeleteDialogState.DeleteItem,
-        -> Unit
+        is DeleteDialogState.DeleteItem -> ConfirmDialog(
+            title = stringResource(R.string.products_delete_product_confirm, dialog.title),
+            onConfirm = { onIntent(ProductsIntent.Overlay.ConfirmDelete) },
+            onDismiss = { onIntent(ProductsIntent.Overlay.DismissDialog) },
+        )
+        DeleteDialogState.None -> Unit
     }
 }

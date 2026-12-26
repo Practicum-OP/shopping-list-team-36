@@ -88,7 +88,7 @@ sealed interface DeleteDialogState {
     data object DeleteAll : DeleteDialogState
 
     @Serializable
-    data class DeleteItem(val productId: Long) : DeleteDialogState
+    data class DeleteItem(val productId: Long, val title: String) : DeleteDialogState
 
     @Serializable
     data object DeleteBought : DeleteDialogState
