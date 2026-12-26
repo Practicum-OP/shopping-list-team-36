@@ -161,7 +161,7 @@ startKoin {
 - Юнит-тесты интеракторов и ViewModel входят в критерии задач.
 - Инструменты: JUnit, `kotlinx-coroutines-test`, Turbine.
 - Вместо моков - фейковые реализации репозиториев и интеракторов.
-- Epic 5: сетевой слой тестируется через MockWebServer (пути, заголовки, JSON, refresh); `UserDataCleaner` - на in-memory Room.
+- Epic 5: сетевой слой тестируется через MockWebServer (пути, заголовки, JSON, refresh); `UserDataCleanerImpl` - на in-memory Room, в тестах сессии - фейковый `UserDataCleaner`.
 
 ## 9. Правила изменения
 

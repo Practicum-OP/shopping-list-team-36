@@ -209,11 +209,13 @@ sealed interface RefreshResult {
 ### Очистка данных (`:core:database`)
 
 ```kotlin
-class UserDataCleaner(private val database: AppDatabase) {
+fun interface UserDataCleaner {
     // В одной транзакции: списки (товары - каскадом) и имена товаров. Настройки не трогает.
     suspend fun clearUserData()
 }
 ```
+
+Реализация `UserDataCleanerImpl(database: AppDatabase)` - `internal`, наружу `databaseModule` отдаёт только интерфейс. В тестах `:core:auth` вместо неё - фейк.
 
 ### Фича (`:feature:auth`)
 
