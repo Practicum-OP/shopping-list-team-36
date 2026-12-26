@@ -70,6 +70,8 @@ private const val DRAGGED_SURFACE_ALPHA = 0.16f
  * `null`, если действие недоступно.
  * @param onMoveDown действие «Переместить ниже» для TalkBack;
  * `null`, если действие недоступно.
+ * @param onEdit действие «Редактировать» для TalkBack; `null`, если свайп недоступен.
+ * @param onDelete действие «Удалить» для TalkBack; `null`, если свайп недоступен.
  *
  * Вне режима сортировки колбэки можно не передавать.
  */
@@ -83,6 +85,8 @@ internal fun ProductCard(
     isDragging: Boolean = false,
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
+    onEdit: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val cardModifier = Modifier.productCardSurface(
@@ -116,6 +120,8 @@ internal fun ProductCard(
                 isBought = product.isBought,
                 onMoveUp = onMoveUp.takeIf { isSortMode },
                 onMoveDown = onMoveDown.takeIf { isSortMode },
+                onEdit = onEdit,
+                onDelete = onDelete,
                 modifier = Modifier.weight(1f),
             )
 
@@ -202,6 +208,8 @@ private fun ProductTextContent(
     isBought: Boolean,
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
+    onEdit: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val moveDown = onMoveDown
@@ -211,22 +219,18 @@ private fun ProductTextContent(
     } else {
         null
     }
-    val moveActions: List<CustomAccessibilityAction> = if (onMoveUp == null && moveDown == null) {
-        emptyList()
-    } else {
-        buildList {
-            if (onMoveUp != null && moveUpLabel != null) {
-                add(CustomAccessibilityAction(moveUpLabel) { onMoveUp(); true })
-            }
-            if (moveDown != null && moveDownLabel != null) {
-                add(CustomAccessibilityAction(moveDownLabel) { moveDown(); true })
-            }
-        }
-    }
+    val editLabel = if (onEdit != null) stringResource(R.string.products_cd_rename_product) else null
+    val deleteLabel = if (onDelete != null) stringResource(R.string.products_cd_delete_product) else null
+    val accessibilityActions = listOfNotNull(
+        accessibilityAction(moveUpLabel, onMoveUp),
+        accessibilityAction(moveDownLabel, moveDown),
+        accessibilityAction(editLabel, onEdit),
+        accessibilityAction(deleteLabel, onDelete),
+    )
 
     Column(
         modifier = modifier.semantics(mergeDescendants = true) {
-            customActions = moveActions
+            customActions = accessibilityActions
         },
     ) {
         Text(
@@ -246,6 +250,17 @@ private fun ProductTextContent(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+private fun accessibilityAction(
+    label: String?,
+    onClick: (() -> Unit)?,
+): CustomAccessibilityAction? {
+    if (label == null || onClick == null) return null
+    return CustomAccessibilityAction(label) {
+        onClick()
+        true
     }
 }
 

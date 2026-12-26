@@ -30,6 +30,7 @@ import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListThe
 import ru.practicum.android.shoppinglist.core.designsystem.theme.shoppingListImages
 import ru.practicum.android.shoppinglist.core.model.SortMode
 import ru.practicum.android.shoppinglist.feature.products.R
+import ru.practicum.android.shoppinglist.feature.products.presentation.DeleteDialogState
 import ru.practicum.android.shoppinglist.feature.products.presentation.ProductCardUi
 import ru.practicum.android.shoppinglist.feature.products.presentation.ProductFormState
 import ru.practicum.android.shoppinglist.feature.products.presentation.ProductsEvent
@@ -76,6 +77,7 @@ internal fun ProductsContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val deletingProductId = (uiState.dialog as? DeleteDialogState.DeleteItem)?.productId
 
     Scaffold(
         modifier = modifier
@@ -92,6 +94,7 @@ internal fun ProductsContent(
             productsListState = uiState.listState,
             innerPadding = innerPadding,
             onIntent = onIntent,
+            deletingProductId = deletingProductId,
         )
     }
     // Для отступов в горизонтальной ориентации, чтобы карточки не заходили под вырез камеры
@@ -126,6 +129,7 @@ private fun ProductsStateContent(
     productsListState: ProductsListState,
     innerPadding: PaddingValues,
     onIntent: (ProductsIntent) -> Unit,
+    deletingProductId: Long?,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         when (productsListState) {
@@ -134,6 +138,7 @@ private fun ProductsStateContent(
                 content = productsListState,
                 innerPadding = innerPadding,
                 onIntent = onIntent,
+                deletingProductId = deletingProductId,
             )
             // Загрузка из локальной БД мгновенная, отдельного кадра в макете нет
             ProductsListState.Loading -> Unit
