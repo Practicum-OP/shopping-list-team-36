@@ -21,4 +21,7 @@ interface ItemNameDao {
             "ORDER BY instr(lower(name), lower(:query)), lower(name) LIMIT :limit",
     )
     fun search(query: String, limit: Int): Flow<List<String>>
+
+    @Query("DELETE FROM item_names")
+    suspend fun deleteAll()
 }
