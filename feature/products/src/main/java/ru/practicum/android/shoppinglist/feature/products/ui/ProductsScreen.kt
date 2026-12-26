@@ -5,19 +5,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
+import ru.practicum.android.shoppinglist.core.designsystem.component.AppSnackbarHost
+import ru.practicum.android.shoppinglist.core.designsystem.component.ErrorMessage
+import ru.practicum.android.shoppinglist.core.designsystem.component.LoadingIndicator
+import ru.practicum.android.shoppinglist.core.designsystem.component.screenCentered
+import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.Lifecycle
@@ -50,13 +57,23 @@ internal fun ProductsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val snackbarHostState = remember { SnackbarHostState() }
+    val errorMessage = stringResource(DesignSystemR.string.error_operation)
 
     LaunchedEffect(viewModel, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             viewModel.events.collect { event ->
                 when (event) {
-                    // Показ ошибки добавится вместе с макетом состояния ошибки
-                    ProductsEvent.ShowError -> Unit
+                    // Ошибку загрузки уже показывает заглушка, снекбар её бы дублировал.
+                    // Состояние читаем из ViewModel: стор выставляет Error до отправки события,
+                    // а до перерисовки экрана значение в композиции ещё старое.
+                    // Повторная ошибка заменяет текущий снекбар, а не встаёт в очередь
+                    ProductsEvent.ShowError -> if (viewModel.uiState.value.listState != ProductsListState.Error) {
+                        launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            snackbarHostState.showSnackbar(errorMessage)
+                        }
+                    }
                 }
             }
         }
@@ -67,6 +84,7 @@ internal fun ProductsScreen(
         onIntent = viewModel::onIntent,
         onBack = onBack,
         modifier = modifier,
+        snackbarHostState = snackbarHostState,
     )
 }
 
@@ -76,6 +94,7 @@ internal fun ProductsContent(
     onIntent: (ProductsIntent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val deletingProductId = (uiState.dialog as? DeleteDialogState.DeleteItem)?.productId
 
@@ -96,6 +115,14 @@ internal fun ProductsContent(
             onIntent = onIntent,
             deletingProductId = deletingProductId,
         )
+        AppSnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .wrapContentSize(Alignment.BottomStart),
+            isBesideFab = uiState.listState.isFabVisible,
+        )
     }
     // Для отступов в горизонтальной ориентации, чтобы карточки не заходили под вырез камеры
     val horizontalSafe = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
@@ -112,9 +139,7 @@ internal fun ProductsContent(
         )
     }
 
-    if (uiState.listState is ProductsListState.Content ||
-        uiState.listState is ProductsListState.Empty
-    ) {
+    if (uiState.listState.isFabVisible) {
         ProductsFabHost(
             uiState = uiState,
             onIntent = onIntent
@@ -140,10 +165,12 @@ private fun ProductsStateContent(
                 onIntent = onIntent,
                 deletingProductId = deletingProductId,
             )
-            // Загрузка из локальной БД мгновенная, отдельного кадра в макете нет
-            ProductsListState.Loading -> Unit
-            // Макета ошибок нет, сделаем отдельно
-            ProductsListState.Error -> Unit
+            ProductsListState.Loading -> LoadingIndicator(modifier = Modifier.screenCentered(innerPadding))
+            ProductsListState.Error -> ErrorMessage(
+                title = stringResource(R.string.products_error_title),
+                onRetry = { onIntent(ProductsIntent.Retry) },
+                modifier = Modifier.screenCentered(innerPadding),
+            )
         }
     }
 }
@@ -179,29 +206,19 @@ private fun ProductsFabHost(
     )
 }
 
-/**
- * По макету заглушка стоит по центру всего экрана, а не области под верхней панелью.
- * Снизу берём такой же отступ, как сверху: центр области совпадает с центром экрана,
- * и заглушка не заезжает под панель.
- */
+private val ProductsListState.isFabVisible: Boolean
+    get() = this is ProductsListState.Content || this is ProductsListState.Empty
+
 @Composable
 private fun EmptyProducts(innerPadding: PaddingValues) {
-    val topPadding = innerPadding.calculateTopPadding()
-    val layoutDirection = LocalLayoutDirection.current
     PlaceholderMessage(
         imageRes = MaterialTheme.shoppingListImages.emptyProducts,
         title = stringResource(R.string.products_empty),
         description = stringResource(R.string.products_empty_description),
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(
-                start = innerPadding.calculateStartPadding(layoutDirection),
-                top = topPadding,
-                end = innerPadding.calculateEndPadding(layoutDirection),
-                bottom = topPadding,
-            ),
+        modifier = Modifier.screenCentered(innerPadding),
     )
 }
+
 
 @Preview(name = "Content Light", showBackground = true, widthDp = 412, heightDp = 892)
 @Preview(
@@ -261,6 +278,21 @@ private fun ProductsMenuPreview() {
             ),
             isMenuOpen = true,
         ),
+    )
+}
+
+@Preview(name = "Error Light", showBackground = true, widthDp = 412, heightDp = 892)
+@Preview(
+    name = "Error Dark",
+    showBackground = true,
+    widthDp = 412,
+    heightDp = 892,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun ProductsErrorPreview() {
+    ProductsScreenPreview(
+        uiState = ProductsUiState(listTitle = "Продукты", listState = ProductsListState.Error),
     )
 }
 
