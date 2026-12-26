@@ -82,6 +82,16 @@ class ItemNameDaoTest {
         }
     }
 
+    @Test
+    fun deleteAllRemovesNames() = runTest {
+        insert("Молоко")
+        insert("Хлеб")
+
+        dao.deleteAll()
+
+        assertEquals(emptyList<String>(), dao.search("", LIMIT).first())
+    }
+
     private suspend fun insert(name: String) = dao.insert(ItemNameEntity(name))
 
     private companion object {
