@@ -19,7 +19,7 @@ import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
 
 /**
  * @param listTitle название списка.
- * @param onBackClick кнопка назад.
+ * @param onBackClick кнопка назад; `null` прячет её, например в правой панели на планшете.
  * @param onMenuClick открыть меню.
  * @param modifier внешний модификатор.
  */
@@ -27,18 +27,20 @@ import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
 @Composable
 internal fun ProductsTopBar(
     listTitle: String,
-    onBackClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
     onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     TopAppBar(
         modifier = modifier,
         navigationIcon = {
-            IconButton(onClick = onBackClick) {
-                Icon(
-                    painter = painterResource(DesignSystemR.drawable.ic_arrow_back_24),
-                    contentDescription = stringResource(R.string.products_cd_click_back)
-                )
+            if (onBackClick != null) {
+                IconButton(onClick = onBackClick) {
+                    Icon(
+                        painter = painterResource(DesignSystemR.drawable.ic_arrow_back_24),
+                        contentDescription = stringResource(R.string.products_cd_click_back)
+                    )
+                }
             }
         },
         title = {
