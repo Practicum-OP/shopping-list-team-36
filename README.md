@@ -6,12 +6,14 @@
 - [Макет в Figma](https://www.figma.com/design/n84usOH28EjTrPXrfCzM3q/%D0%9F%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D1%83%D0%BC-%D0%9E%D0%9F-%D0%A1%D0%BF%D0%B8%D1%81%D0%BE%D0%BA-%D0%BF%D0%BE%D0%BA%D1%83%D0%BF%D0%BE%D0%BA)
 - [Доска задач](https://github.com/orgs/Practicum-OP/projects/8)
 - [Архитектура](docs/architecture.md)
+- [Авторизация](docs/auth.md): API стенда, сессия, экраны
 - [Правила разработки](CONTRIBUTING.md): именование, общие файлы, ветки, коммиты
 
 ## Стек
 
 - Kotlin, Jetpack Compose, Material 3, MVI
 - Room, DataStore Preferences
+- Retrofit, OkHttp - авторизация через [учебный стенд](https://iliavoskoboinikov.github.io/auth-stand-docs/) (Epic 5)
 - Koin
 - Navigation Compose, kotlinx-serialization
 - Coroutines, Flow
@@ -43,4 +45,4 @@ release.keyPassword=...
 
 Вместо `local.properties` можно задать переменные окружения `RELEASE_STOREFILE`, `RELEASE_STOREPASSWORD`, `RELEASE_KEYALIAS`, `RELEASE_KEYPASSWORD`.
 
-Правила R8 для модуля - в его `consumer-rules.pro`, подключаются автоматически. Room, Koin, Navigation и kotlinx-serialization приносят свои правила сами.
+Правила R8 для модуля - в его `consumer-rules.pro`, подключаются автоматически. Room, Koin, Navigation и kotlinx-serialization приносят свои правила сами. После подключения сети (Epic 5) release-сборку проверяем запросом к стенду: DTO и Retrofit-интерфейсы должны пережить R8.
