@@ -2,15 +2,11 @@ package ru.practicum.android.shoppinglist.feature.lists.ui
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -18,19 +14,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
-import ru.practicum.android.shoppinglist.core.designsystem.component.SwipeActionButton
-import ru.practicum.android.shoppinglist.core.designsystem.component.SwipeActionsBox
+import androidx.compose.runtime.remember
+import androidx.compose.material3.SnackbarHostState
+import kotlinx.coroutines.launch
+import ru.practicum.android.shoppinglist.core.designsystem.component.AppSnackbarHost
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -40,12 +28,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import org.koin.androidx.compose.koinViewModel
 import ru.practicum.android.shoppinglist.core.designsystem.component.AppFab
-import ru.practicum.android.shoppinglist.core.designsystem.component.PlaceholderMessage
-import ru.practicum.android.shoppinglist.core.designsystem.component.fabListReservedHeight
 import ru.practicum.android.shoppinglist.core.designsystem.theme.Dimens
 import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListTheme
 import ru.practicum.android.shoppinglist.core.designsystem.theme.isDarkTheme
-import ru.practicum.android.shoppinglist.core.designsystem.theme.shoppingListImages
 import ru.practicum.android.shoppinglist.core.model.ListIcon
 import ru.practicum.android.shoppinglist.core.model.ShoppingList
 import ru.practicum.android.shoppinglist.core.model.SortMode
@@ -55,11 +40,9 @@ import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsEvent
 import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsIntent
 import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsUiState
 import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsViewModel
-import ru.practicum.android.shoppinglist.feature.lists.ui.components.ListCard
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.ListsSearchOverlay
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.ListsSearchTopBar
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.ListsTopBar
-import ru.practicum.android.shoppinglist.feature.lists.ui.components.SwipeableListCard
 import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
 
 @Composable
@@ -73,14 +56,20 @@ internal fun ListsScreen(
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val currentOnListClick by rememberUpdatedState(onListClick)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val snackbarHostState = remember { SnackbarHostState() }
+    val errorMessage = stringResource(DesignSystemR.string.error_operation)
 
     LaunchedEffect(viewModel, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             viewModel.events.collect { event ->
                 when (event) {
                     is ListsEvent.OpenList -> currentOnListClick(event.listId)
-                    // Показ ошибки добавится вместе с макетом состояния ошибки
-                    ListsEvent.ShowError -> Unit
+                    // Снекбар показываем в отдельной корутине, чтобы не задерживать следующие события;
+                    // повторная ошибка заменяет текущий снекбар, а не встаёт в очередь
+                    ListsEvent.ShowError -> launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(errorMessage)
+                    }
                 }
             }
         }
@@ -92,6 +81,7 @@ internal fun ListsScreen(
         onIntent = viewModel::onIntent,
         modifier = modifier,
         searchQuery = searchQuery,
+        snackbarHostState = snackbarHostState,
     )
 }
 
@@ -102,6 +92,7 @@ private fun ListsContent(
     onIntent: (ListsIntent) -> Unit,
     modifier: Modifier = Modifier,
     searchQuery: String? = null,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     BackHandler(enabled = searchQuery != null) { onIntent(ListsIntent.CloseSearch) }
 
@@ -110,31 +101,21 @@ private fun ListsContent(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = { ListsScreenTopBar(searchQuery = searchQuery, onIntent = onIntent) },
     ) { innerPadding ->
+        // При ошибке загрузки создавать список некуда: вместо кнопки на экране «Повторить»
+        val isFabVisible = uiState != ListsUiState.Error
         Box(modifier = Modifier.fillMaxSize()) {
-            when (uiState) {
-                ListsUiState.Empty -> EmptyLists(innerPadding = innerPadding)
-                is ListsUiState.Content, is ListsUiState.Search -> ListsColumn(
-                    uiState = uiState,
-                    innerPadding = innerPadding,
-                    onIntent = onIntent,
-                    deletingListId = (dialog as? ListsDialog.Delete)?.listId,
-                )
-                // «Ничего не найдено» показывает панель поиска поверх контента
-                is ListsUiState.EmptySearch -> Unit
-                // Загрузка из локальной БД мгновенная, отдельного кадра в макете нет
-                ListsUiState.Loading -> Unit
-                // Макета нет, сделаем отдельно
-                ListsUiState.Error -> Unit
-            }
+            ListsStateContent(
+                uiState = uiState,
+                innerPadding = innerPadding,
+                onIntent = onIntent,
+                deletingListId = (dialog as? ListsDialog.Delete)?.listId,
+            )
 
-            AppFab(
-                icon = painterResource(DesignSystemR.drawable.ic_plus_24),
-                contentDescription = stringResource(R.string.lists_cd_add_list),
-                onClick = { onIntent(ListsIntent.CreateList) },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(innerPadding)
-                    .padding(end = Dimens.fabMarginHorizontal, bottom = Dimens.fabMarginBottom),
+            ListsBottomControls(
+                isFabVisible = isFabVisible,
+                snackbarHostState = snackbarHostState,
+                innerPadding = innerPadding,
+                onAddClick = { onIntent(ListsIntent.CreateList) },
             )
 
             if (searchQuery != null) {
@@ -151,6 +132,34 @@ private fun ListsContent(
     ListsDialogHost(dialog = dialog, onIntent = onIntent)
 }
 
+/** Кнопка добавления и снекбар рядом с ней. */
+@Composable
+private fun BoxScope.ListsBottomControls(
+    isFabVisible: Boolean,
+    snackbarHostState: SnackbarHostState,
+    innerPadding: PaddingValues,
+    onAddClick: () -> Unit,
+) {
+    if (isFabVisible) {
+        AppFab(
+            icon = painterResource(DesignSystemR.drawable.ic_plus_24),
+            contentDescription = stringResource(R.string.lists_cd_add_list),
+            onClick = onAddClick,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(innerPadding)
+                .padding(end = Dimens.fabMarginHorizontal, bottom = Dimens.fabMarginBottom),
+        )
+    }
+    AppSnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier
+            .align(Alignment.BottomStart)
+            .padding(innerPadding),
+        isBesideFab = isFabVisible,
+    )
+}
+
 /** В режиме поиска вместо обычной верхней панели шапка поиска. */
 @Composable
 private fun ListsScreenTopBar(searchQuery: String?, onIntent: (ListsIntent) -> Unit) {
@@ -163,84 +172,6 @@ private fun ListsScreenTopBar(searchQuery: String?, onIntent: (ListsIntent) -> U
             onDeleteAllClick = { onIntent(ListsIntent.DeleteAllLists) },
             onThemeClick = { onIntent(ListsIntent.ToggleTheme) },
         )
-    }
-}
-
-/**
- * По макету заглушка стоит по центру всего экрана, а не области под верхней панелью.
- * Снизу берём такой же отступ, как сверху: центр области совпадает с центром экрана,
- * и заглушка не заезжает под панель.
- */
-@Composable
-private fun EmptyLists(innerPadding: PaddingValues) {
-    val topPadding = innerPadding.calculateTopPadding()
-    val layoutDirection = LocalLayoutDirection.current
-    PlaceholderMessage(
-        imageRes = MaterialTheme.shoppingListImages.emptyLists,
-        title = stringResource(R.string.lists_empty),
-        description = stringResource(R.string.lists_empty_description),
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(
-                start = innerPadding.calculateStartPadding(layoutDirection),
-                top = topPadding,
-                end = innerPadding.calculateEndPadding(layoutDirection),
-                bottom = topPadding,
-            ),
-    )
-}
-
-/** Список карточек: все списки или результаты поиска. */
-@Composable
-private fun ListsColumn(
-    uiState: ListsUiState,
-    innerPadding: PaddingValues,
-    onIntent: (ListsIntent) -> Unit,
-    deletingListId: Long? = null,
-) {
-    val lists = when (uiState) {
-        is ListsUiState.Content -> uiState.lists
-        is ListsUiState.Search -> uiState.results
-        else -> emptyList()
-    }
-    val layoutDirection = LocalLayoutDirection.current
-    val listState = rememberLazyListState()
-    // Открыт только один свайп; скролл и тап мимо его закрывают
-    var openedListId by rememberSaveable { mutableStateOf<Long?>(null) }
-    LaunchedEffect(listState.isScrollInProgress) {
-        if (listState.isScrollInProgress) openedListId = null
-    }
-
-    LazyColumn(
-        state = listState,
-        modifier = Modifier
-            .fillMaxSize()
-            .pointerInput(Unit) { detectTapGestures { openedListId = null } },
-        // Боковые insets нужны в горизонтальной ориентации, чтобы карточки не заходили под вырез камеры
-        contentPadding = PaddingValues(
-            start = innerPadding.calculateStartPadding(layoutDirection) + Dimens.screenHorizontalPadding,
-            end = innerPadding.calculateEndPadding(layoutDirection) + Dimens.screenHorizontalPadding,
-            top = innerPadding.calculateTopPadding() + Dimens.spacing16,
-            bottom = fabListReservedHeight(),
-        ),
-        verticalArrangement = Arrangement.spacedBy(Dimens.spacing16),
-    ) {
-        items(items = lists, key = { it.id }) { list ->
-            SwipeableListCard(
-                list = list,
-                isOpen = openedListId == list.id,
-                onOpenChange = { isOpen ->
-                    openedListId = if (isOpen) list.id else openedListId.takeUnless { it == list.id }
-                },
-                onIntent = { intent ->
-                    openedListId = null
-                    onIntent(intent)
-                },
-                isAnyOpen = openedListId != null,
-                onCloseSwipe = { openedListId = null },
-                isPendingDelete = list.id == deletingListId,
-            )
-        }
     }
 }
 
@@ -302,6 +233,21 @@ private fun ListsEmptySearchPreview() {
 private fun ListsEmptyPreview() {
     ShoppingListTheme {
         ListsContent(uiState = ListsUiState.Empty, dialog = null, onIntent = {})
+    }
+}
+
+@Preview(name = "Error Light", showBackground = true, widthDp = 412, heightDp = 892)
+@Preview(
+    name = "Error Dark",
+    showBackground = true,
+    widthDp = 412,
+    heightDp = 892,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun ListsErrorPreview() {
+    ShoppingListTheme {
+        ListsContent(uiState = ListsUiState.Error, dialog = null, onIntent = {})
     }
 }
 

@@ -343,6 +343,17 @@ class ProductsViewModelTest : ProductsViewModelTestBase() {
     }
 
     @Test
+    fun productsLoadErrorKeepsListTitle() = runTest(dispatcher) {
+        interactor.productsSource = flow<List<Product>> { error("db") }
+
+        val viewModel = viewModel()
+        advanceTimeBy(5_000)
+
+        assertEquals(Error, viewModel.uiState.value.listState)
+        assertEquals("Продукты", viewModel.uiState.value.listTitle)
+    }
+
+    @Test
     fun transientFlowErrorRecoversAutomatically() = runTest(dispatcher) {
         val setups: List<(FakeProductsInteractor) -> Unit> = listOf(
             { fake ->

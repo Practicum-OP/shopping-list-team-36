@@ -2,6 +2,7 @@
     <string name="lists_my_lists">Мои списки</string>
     <string name="lists_empty">У вас пока нет списков</string>
     <string name="lists_empty_description">Нажмите на кнопку + ниже, чтобы создать свой первый список</string>
+    <string name="lists_error_title">Не удалось загрузить списки</string>
 
     <!-- Диалог -->
     <string name="lists_add_list_title">Добавление списка</string>

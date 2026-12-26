@@ -2,6 +2,7 @@
     <string name="products">Продукты</string>
     <string name="products_empty">В списке покупок пока пусто</string>
     <string name="products_empty_description">Нажмите на кнопку + ниже, чтобы добавить товары</string>
+    <string name="products_error_title">Не удалось загрузить товары</string>
 
     <!-- Добавление нового продукта -->
     <string name="products_product">Товар</string>

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.practicum.android.shoppinglist.core.model.Product
@@ -59,7 +60,12 @@ internal class ProductsStateStore(
             reload
                 .flatMapLatest {
                     combine(
-                        interactor.observeList(listId).retryProductsLoad(),
+                        // Название ставим сразу: если товары не загрузятся, шапка всё равно его покажет
+                        interactor.observeList(listId).retryProductsLoad().onEach { list ->
+                            if (list != null && list.title != state.listTitle) {
+                                update { it.copy(listTitle = list.title) }
+                            }
+                        },
                         interactor.observeProducts(listId).retryProductsLoad(),
                     ) { list, products -> LoadedData(list, products) }
                         .catch { handleLoadError(it) }
