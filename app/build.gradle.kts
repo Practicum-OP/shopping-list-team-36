@@ -44,9 +44,12 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.auth)
     implementation(projects.core.designsystem)
     implementation(projects.core.database)
     implementation(projects.core.datastore)
+    implementation(projects.core.network)
+    implementation(projects.feature.auth)
     implementation(projects.feature.onboarding)
     implementation(projects.feature.lists)
     implementation(projects.feature.products)

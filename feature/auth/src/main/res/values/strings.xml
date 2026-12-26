@@ -1,0 +1,5 @@
+<resources>
+    <string name="auth_login">Войти</string>
+    <string name="auth_register">Зарегистрироваться</string>
+    <string name="auth_recover_password">Восстановить пароль</string>
+</resources>
