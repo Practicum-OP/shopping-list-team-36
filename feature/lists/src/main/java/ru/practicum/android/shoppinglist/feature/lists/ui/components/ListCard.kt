@@ -41,6 +41,7 @@ private val iconButtonEndPadding = 4.dp
  *
  * @param onClick тап по карточке - открыть список.
  * @param onIconClick тап по иконке - сменить иконку списка.
+ * @param selected список открыт в правой панели на планшете: карточка подсвечена.
  */
 @Composable
 internal fun ListCard(
@@ -49,14 +50,21 @@ internal fun ListCard(
     onClick: () -> Unit,
     onIconClick: () -> Unit,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
 ) {
     Surface(
+        selected = selected,
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
             .height(cardHeight),
         shape = RoundedCornerShape(Dimens.cornerRadius),
-        color = MaterialTheme.shoppingListColors.cardBackground,
+        // Не secondaryContainer: этим цветом залит круг иконки, и он слился бы с карточкой
+        color = if (selected) {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        } else {
+            MaterialTheme.shoppingListColors.cardBackground
+        },
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = cardElevation,
     ) {

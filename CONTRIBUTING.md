@@ -41,7 +41,7 @@
 | ui | Composable экрана | `<Screen>Screen` | `ProductsScreen` |
 | ui | Общий компонент | по смыслу, без суффикса | `ConfirmDialog`, `ProductRow` |
 | ui | Preview | `<Name>Preview`, `private` | `ListCardPreview` |
-| ui | Маршрут навигации | по смыслу, без суффикса | `Lists`, `Products(listId)` |
+| ui | Маршрут навигации | `<Name>Route` | `ListsRoute`, `ProductsRoute(listId)` |
 | di | Koin-модуль | `<module>Module` | `listsModule`, `databaseModule` |
 
 Приватное изменяемое состояние во ViewModel - с подчёркиванием, публичное - без: `private val _state` / `val state`.
@@ -81,6 +81,7 @@
 | `:feature:onboarding` | экран приветствия |
 | `:feature:lists` | экран списков, поиск, диалоги списков |
 | `:feature:products` | экран товаров, форма товара, меню |
+| `:feature:auth` | экраны авторизации, регистрации, восстановления пароля, ошибки авторизации |
 
 Если строка нужна двум фичам, она переезжает в `:core:designsystem` отдельным PR.
 
@@ -94,7 +95,7 @@
 
 ## Koin-модули
 
-У каждого модуля свой Koin-модуль в пакете `di`: `databaseModule`, `datastoreModule`, `onboardingModule`, `listsModule`, `productsModule`. Каждый правит только модуль своей фичи.
+У каждого модуля свой Koin-модуль в пакете `di`: `databaseModule`, `datastoreModule`, `onboardingModule`, `listsModule`, `productsModule`; в Epic 5 - `authCoreModule`, `networkModule`, `authModule`. Каждый правит только модуль своей фичи.
 
 Список модулей в `startKoin` заполняется целиком в Epic 0, в том числе пустыми модулями фич. Потом его меняем только отдельным согласованным PR.
 
@@ -140,6 +141,8 @@
 - `lists` - экран списков
 - `products` - экран товаров
 - `onboarding` - экран приветствия
+- `auth` - авторизация: экраны, сессия, токены
+- `network` - сетевой слой
 - `settings` - настройки (тема, онбординг)
 - `navigation` - навигация
 - `database` - база данных

@@ -145,7 +145,10 @@ private fun FabWithSheetColumn(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .imePadding()
+            // Над клавиатурой поднимаемся только вместе со своей формой. Клавиатуру может открыть
+            // и чужой диалог, например создание списка в соседней панели на планшете,
+            // тогда кнопка остаётся на месте, как FAB экрана списков.
+            .then(if (isEditorOpen) Modifier.imePadding() else Modifier)
             .then(
                 if (isEditorOpen) {
                     Modifier.semantics {
