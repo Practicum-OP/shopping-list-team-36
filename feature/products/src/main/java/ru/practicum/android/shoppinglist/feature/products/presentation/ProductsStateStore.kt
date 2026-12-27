@@ -42,6 +42,9 @@ internal class ProductsStateStore(
     var list: ShoppingList? = null
         private set
     private var isListLoaded = false
+
+    /** Список был загружен, а потом его удалили: на планшете это возможно, пока открыта правая панель. */
+    private var isListDeleted = false
     var isLoadFailed = false
         private set
 
@@ -85,6 +88,7 @@ internal class ProductsStateStore(
 
         isLoadFailed = false
         isListLoaded = false
+        isListDeleted = false
         list = null
         products = null
         pendingSortMode = null
@@ -109,7 +113,8 @@ internal class ProductsStateStore(
         val listTitle = currentList?.title.orEmpty()
         val loadedProducts = products
         val nextListState = if (currentList == null) {
-            ProductsListState.Error
+            // Удаление - не ошибка загрузки: панель сейчас закроется, заглушка только мелькнула бы
+            if (isListDeleted) ProductsListState.Loading else ProductsListState.Error
         } else if (loadedProducts == null) {
             null
         } else {
@@ -226,6 +231,7 @@ internal class ProductsStateStore(
     }
 
     private fun handleLoaded(valueList: ShoppingList?, valueProducts: List<Product>) {
+        isListDeleted = valueList == null && (isListDeleted || list != null)
         list = valueList
         isListLoaded = true
         products = valueProducts
