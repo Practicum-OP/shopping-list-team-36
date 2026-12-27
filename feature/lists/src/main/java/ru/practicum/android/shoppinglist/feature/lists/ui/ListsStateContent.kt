@@ -39,6 +39,7 @@ internal fun ListsStateContent(
     innerPadding: PaddingValues,
     onIntent: (ListsIntent) -> Unit,
     deletingListId: Long?,
+    selectedListId: Long? = null,
 ) {
     when (uiState) {
         ListsUiState.Empty -> PlaceholderMessage(
@@ -52,6 +53,7 @@ internal fun ListsStateContent(
             innerPadding = innerPadding,
             onIntent = onIntent,
             deletingListId = deletingListId,
+            selectedListId = selectedListId,
         )
         // «Ничего не найдено» показывает панель поиска поверх контента
         is ListsUiState.EmptySearch -> Unit
@@ -72,6 +74,7 @@ private fun ListsColumn(
     innerPadding: PaddingValues,
     onIntent: (ListsIntent) -> Unit,
     deletingListId: Long? = null,
+    selectedListId: Long? = null,
 ) {
     val lists = when (uiState) {
         is ListsUiState.Content -> uiState.lists
@@ -114,6 +117,7 @@ private fun ListsColumn(
                 isAnyOpen = openedListId != null,
                 onCloseSwipe = { openedListId = null },
                 isPendingDelete = list.id == deletingListId,
+                isSelected = list.id == selectedListId,
             )
         }
     }
