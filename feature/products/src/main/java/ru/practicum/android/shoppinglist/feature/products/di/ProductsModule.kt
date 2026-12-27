@@ -25,5 +25,5 @@ val productsModule = module {
         val context = androidContext()
         ProductsQuantityFormatter { unit -> context.getString(unit.labelRes) }
     }
-    viewModel { ProductsViewModel(get(), get(), get()) }
+    viewModel { params -> ProductsViewModel(get(), get(), get(), params.getOrNull<Long>()) }
 }

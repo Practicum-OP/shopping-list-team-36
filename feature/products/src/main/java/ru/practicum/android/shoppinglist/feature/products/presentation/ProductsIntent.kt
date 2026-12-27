@@ -28,7 +28,9 @@ sealed interface ProductsIntent {
         data object DeleteBought : Overlay
         data object ConfirmDelete : Overlay
         data object DismissDialog : Overlay
-        data class DeleteItem(val productId: Long) : Overlay
+        data class DeleteItem(val productId: Long, val productName: String) : Overlay {
+            constructor(product: ProductCardUi) : this(product.id, product.name)
+        }
     }
 }
 

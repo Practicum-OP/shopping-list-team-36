@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -190,6 +191,8 @@ private fun settleTarget(offsetPx: Float, velocity: Float, revealPx: Float, full
  * @param modifier внешний модификатор.
  * @param isFilled залитая кнопка для свайпа до конца: круг `primary`, иконка `onPrimary`.
  * Иначе круг `surfaceContainerHighest`, иконка `primary`.
+ * @param circleColor цвет круга.
+ * @param iconTintColor цвет иконки,
  */
 @Composable
 fun SwipeActionButton(
@@ -198,6 +201,8 @@ fun SwipeActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isFilled: Boolean = false,
+    circleColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    iconTintColor: Color =  MaterialTheme.colorScheme.primary,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     IconCircle(
@@ -205,8 +210,8 @@ fun SwipeActionButton(
         onClick = onClick,
         contentDescription = contentDescription,
         modifier = modifier,
-        circleColor = if (isFilled) colorScheme.primary else colorScheme.surfaceContainerHighest,
-        iconTint = if (isFilled) colorScheme.onPrimary else colorScheme.primary,
+        circleColor = if (isFilled) colorScheme.primary else circleColor,
+        iconTint = if (isFilled) colorScheme.onPrimary else iconTintColor,
     )
 }
 

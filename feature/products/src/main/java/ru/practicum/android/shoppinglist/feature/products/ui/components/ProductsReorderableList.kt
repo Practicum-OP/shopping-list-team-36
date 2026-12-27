@@ -1,5 +1,6 @@
 package ru.practicum.android.shoppinglist.feature.products.ui.components
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -15,8 +16,11 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import ru.practicum.android.shoppinglist.core.designsystem.component.fabListReservedHeight
 import ru.practicum.android.shoppinglist.core.model.SortMode
@@ -40,13 +44,26 @@ internal fun ProductsReorderableList(
     innerPadding: PaddingValues,
     onIntent: (ProductsIntent) -> Unit,
     modifier: Modifier = Modifier,
+    deletingProductId: Long? = null,
 ) {
     val isManual = content.sortMode == SortMode.MANUAL
     val listState = rememberLazyListState()
     val dragState = remember { ProductsReorderState(content.items) }
+    // Открыт только один свайп; скролл и тап мимо его закрывают
+    var openedProductId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(content.items, content.sortMode, dragState.draggingId) {
         dragState.sync(content.items)
+    }
+
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) openedProductId = null
+    }
+
+    LaunchedEffect(content.items) {
+        if (openedProductId != null && content.items.none { it.id == openedProductId }) {
+            openedProductId = null
+        }
     }
 
     val reorderableState = rememberReorderableLazyListState(
@@ -64,6 +81,16 @@ internal fun ProductsReorderableList(
         dragState = dragState,
         innerPadding = innerPadding,
         onIntent = onIntent,
+        openedProductId = openedProductId,
+        onProductOpenChange = { productId, isOpen ->
+            openedProductId = if (isOpen) {
+                productId
+            } else {
+                openedProductId?.takeUnless { it == productId }
+            }
+        },
+        onCloseSwipe = { openedProductId = null },
+        deletingProductId = deletingProductId,
         modifier = modifier,
     )
 }
@@ -76,13 +103,19 @@ private fun ProductsReorderableLazyColumn(
     dragState: ProductsReorderState,
     innerPadding: PaddingValues,
     onIntent: (ProductsIntent) -> Unit,
+    openedProductId: Long?,
+    onProductOpenChange: (Long, Boolean) -> Unit,
+    onCloseSwipe: () -> Unit,
+    deletingProductId: Long?,
     modifier: Modifier = Modifier,
 ) {
     val isManual = content.sortMode == SortMode.MANUAL
     val layoutDirection = LocalLayoutDirection.current
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(Unit) { detectTapGestures { onCloseSwipe() } },
         state = listState,
         contentPadding = PaddingValues(
             start = innerPadding.calculateStartPadding(layoutDirection),
@@ -102,6 +135,11 @@ private fun ProductsReorderableLazyColumn(
                 reorderableState = reorderableState,
                 dragState = dragState,
                 onIntent = onIntent,
+                isOpen = openedProductId == product.id,
+                isAnyOpen = openedProductId != null,
+                onOpenChange = { isOpen -> onProductOpenChange(product.id, isOpen) },
+                onCloseSwipe = onCloseSwipe,
+                isPendingDelete = product.id == deletingProductId,
             )
         }
     }
@@ -115,11 +153,20 @@ private fun LazyItemScope.ReorderableProductRow(
     reorderableState: ReorderableLazyListState,
     dragState: ProductsReorderState,
     onIntent: (ProductsIntent) -> Unit,
+    isOpen: Boolean,
+    isAnyOpen: Boolean,
+    onOpenChange: (Boolean) -> Unit,
+    onCloseSwipe: () -> Unit,
+    isPendingDelete: Boolean,
 ) {
     val onDragStopped = {
         dragState.finishDrag(isManual) { from, to ->
             onIntent(ProductsIntent.ListAction.Move(from, to))
         }
+    }
+    val onDragStarted: (Offset) -> Unit = {
+        onCloseSwipe()
+        dragState.beginDrag(product.id)
     }
 
     ReorderableItem(
@@ -127,20 +174,26 @@ private fun LazyItemScope.ReorderableProductRow(
         key = product.id,
         enabled = isManual,
     ) { isDragging ->
-        ProductCard(
+        SwipeableProductCard(
             product = product,
             isSortMode = isManual,
-            onBoughtChange = {
-                onIntent(ProductsIntent.ListAction.ToggleBought(product.id))
+            isOpen = isOpen,
+            onOpenChange = onOpenChange,
+            onIntent = { intent ->
+                onCloseSwipe()
+                onIntent(intent)
             },
+            isAnyOpen = isAnyOpen,
+            onCloseSwipe = onCloseSwipe,
+            isPendingDelete = isPendingDelete,
             modifier = Modifier.longPressDraggableHandle(
                 enabled = isManual,
-                onDragStarted = { dragState.beginDrag(product.id) },
+                onDragStarted = onDragStarted,
                 onDragStopped = onDragStopped,
             ),
             dragHandleModifier = Modifier.draggableHandle(
                 enabled = isManual,
-                onDragStarted = { dragState.beginDrag(product.id) },
+                onDragStarted = onDragStarted,
                 onDragStopped = onDragStopped,
             ),
             isDragging = isDragging,

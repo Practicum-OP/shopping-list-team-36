@@ -38,9 +38,11 @@ private const val ROUTE_LIST_ID_KEY = "listId"
 private val overlayRestoreCases: List<Pair<(ProductsViewModel) -> Unit, (ProductsUiState) -> Unit>> =
     listOf(
         { viewModel: ProductsViewModel ->
-            viewModel.onIntent(ProductsIntent.Overlay.DeleteItem(productId = 5L))
+            viewModel.onIntent(
+                ProductsIntent.Overlay.DeleteItem(productId = 5L, productName = "Колбаса"),
+            )
         } to { state: ProductsUiState ->
-            assertEquals(DeleteDialogState.DeleteItem(5L), state.dialog)
+            assertEquals(DeleteDialogState.DeleteItem(5L, "Колбаса"), state.dialog)
         },
         { viewModel: ProductsViewModel ->
             viewModel.onIntent(ProductsIntent.Overlay.DeleteBought)
@@ -1016,15 +1018,22 @@ class ProductsViewModelOverlayTest : ProductsViewModelTestBase() {
         )
         val viewModel = viewModel()
 
-        viewModel.onIntent(ProductsIntent.Overlay.DeleteItem(productId = 1L))
-        assertEquals(DeleteDialogState.DeleteItem(1L), viewModel.uiState.value.dialog)
+        viewModel.onIntent(
+            ProductsIntent.Overlay.DeleteItem(productId = 1L, productName = "Яблоки"),
+        )
+        assertEquals(
+            DeleteDialogState.DeleteItem(1L, "Яблоки"),
+            viewModel.uiState.value.dialog,
+        )
         assertEquals(2, interactor.products.value.size)
 
         viewModel.onIntent(ProductsIntent.Overlay.DismissDialog)
         assertEquals(DeleteDialogState.None, viewModel.uiState.value.dialog)
         assertEquals(2, interactor.products.value.size)
 
-        viewModel.onIntent(ProductsIntent.Overlay.DeleteItem(productId = 1L))
+        viewModel.onIntent(
+            ProductsIntent.Overlay.DeleteItem(productId = 1L, productName = "Яблоки"),
+        )
         viewModel.onIntent(ProductsIntent.Overlay.ConfirmDelete)
 
         assertEquals(DeleteDialogState.None, viewModel.uiState.value.dialog)
