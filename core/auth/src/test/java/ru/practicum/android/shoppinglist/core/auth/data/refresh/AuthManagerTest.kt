@@ -59,6 +59,23 @@ class AuthManagerTest {
     }
 
     @Test
+    fun parallelCallsShareFailure() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val api = FakeAuthApi {
+            gate.await()
+            throw IOException("offline")
+        }
+        val manager = loggedIn().manager(api)
+
+        val calls = List(3) { async { manager.refreshTokens("access1") } }
+        runCurrent()
+        gate.complete(Unit)
+
+        assertEquals(List(3) { RefreshResult.NetworkError }, calls.awaitAll())
+        assertEquals(1, api.refreshRequests.size)
+    }
+
+    @Test
     fun outdatedTokenGetsCurrentOneWithoutRequest() = runTest {
         val api = FakeAuthApi { newPair }
         val manager = loggedIn().manager(api)
@@ -129,7 +146,8 @@ class AuthManagerTest {
         val manager = session.manager(FakeAuthApi { throw httpError(401) })
         session.cleanupError = IOException("disk")
 
-        assertEquals(RefreshResult.SessionExpired, manager.refreshTokens("access1"))
+        // Сессия ещё жива, поэтому не SessionExpired
+        assertEquals(RefreshResult.NetworkError, manager.refreshTokens("access1"))
         assertEquals(authorized, session.stateHolder.currentSession())
 
         session.cleanupError = null
@@ -179,6 +197,39 @@ class AuthManagerTest {
     }
 
     @Test
+    fun answerDuringLogoutDoesNotTouchNextUser() = runTest {
+        val answers = listOf<() -> TokenPairDto>({ newPair }, { throw httpError(401) })
+        answers.forEach { answer ->
+            val session = loggedIn()
+            val answerGate = CompletableDeferred<Unit>()
+            val api = FakeAuthApi {
+                answerGate.await()
+                answer()
+            }
+            val refresh = async { session.manager(api).refreshTokens("access1") }
+            runCurrent()
+
+            // Выход ещё очищает данные, вход ждёт очереди, и в этот момент приходит ответ refresh
+            val cleanupGate = CompletableDeferred<Unit>()
+            session.cleanupGate = cleanupGate
+            launch { session.interactor.logout() }
+            runCurrent()
+            launch { session.interactor.onLoginSuccess(AuthTokens("other", "otherRefresh"), OTHER_USER_ID) }
+            runCurrent()
+            answerGate.complete(Unit)
+            runCurrent()
+            cleanupGate.complete(Unit)
+
+            assertEquals(RefreshResult.Success("other"), refresh.await())
+            assertEquals(
+                SessionState.Authorized("other", "otherRefresh", OTHER_USER_ID),
+                session.stateHolder.currentSession(),
+            )
+            assertEquals(1, session.cleanups)
+        }
+    }
+
+    @Test
     fun cancelledCallStillSavesTokens() = runTest {
         val session = loggedIn()
         val gate = CompletableDeferred<TokenPairDto>()
@@ -188,6 +239,7 @@ class AuthManagerTest {
         refresh.cancel()
         gate.complete(newPair)
         refresh.join()
+        runCurrent()
 
         assertEquals(refreshed, session.stateHolder.currentSession())
     }

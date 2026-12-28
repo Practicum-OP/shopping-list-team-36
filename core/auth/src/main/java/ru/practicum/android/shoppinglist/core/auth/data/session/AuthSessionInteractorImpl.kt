@@ -19,5 +19,5 @@ internal class AuthSessionInteractorImpl(
 
     override suspend fun logout() = stateHolder.sendEvent(AuthEvent.Logout)
 
-    override suspend fun onSessionExpired() = stateHolder.sendEvent(AuthEvent.SessionExpired)
+    override suspend fun onSessionExpired() = stateHolder.sendEvent(AuthEvent.SessionExpired())
 }
