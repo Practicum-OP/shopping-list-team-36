@@ -1,6 +1,7 @@
 package ru.practicum.android.shoppinglist.feature.products.presentation
 
 import androidx.lifecycle.SavedStateHandle
+import app.cash.turbine.Event
 import app.cash.turbine.test
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -340,6 +341,34 @@ class ProductsViewModelTest : ProductsViewModelTestBase() {
                 cancelAndIgnoreRemainingEvents()
             }
         }
+    }
+
+    @Test
+    fun productsLoadErrorKeepsListTitle() = runTest(dispatcher) {
+        interactor.productsSource = flow<List<Product>> { error("db") }
+
+        val viewModel = viewModel()
+        advanceTimeBy(5_000)
+
+        assertEquals(Error, viewModel.uiState.value.listState)
+        assertEquals("Продукты", viewModel.uiState.value.listTitle)
+    }
+
+    @Test
+    fun deletingLoadedListDoesNotShowError() = runTest(dispatcher) {
+        interactor.seed(product(id = 1L, name = "Молоко", position = 0))
+        val viewModel = viewModel()
+        assertTrue(viewModel.uiState.value.listState is Content)
+
+        viewModel.uiState.test {
+            skipItems(1)
+            // Room сообщает об удалении списка и его товаров отдельными обновлениями
+            interactor.list.value = null
+            interactor.products.value = emptyList()
+
+            assertTrue(cancelAndConsumeRemainingEvents().none { it is Event.Item && it.value.listState == Error })
+        }
+        assertEquals(Loading, viewModel.uiState.value.listState)
     }
 
     @Test

@@ -3,8 +3,10 @@ package ru.practicum.android.shoppinglist.feature.lists.ui.components
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -23,6 +25,7 @@ internal fun RenameListDialog(
     currentTitle: String,
     onConfirm: (title: String) -> Unit,
     onDismiss: () -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     ListTitleDialog(
         headline = stringResource(R.string.lists_rename_list),
@@ -31,6 +34,7 @@ internal fun RenameListDialog(
         onConfirm = onConfirm,
         onDismiss = onDismiss,
         initialTitle = currentTitle,
+        snackbarHostState = snackbarHostState,
     )
 }
 
