@@ -11,4 +11,9 @@
     <!-- Описание иконок -->
     <string name="cd_back">Назад</string>
     <string name="cd_fab_add">Добавить</string>
+
+    <!-- Состояние ошибки -->
+    <string name="retry">Повторить</string>
+    <string name="error_load_description">Что-то пошло не так. Попробуйте ещё раз</string>
+    <string name="error_operation">Не удалось выполнить действие</string>
 </resources>
