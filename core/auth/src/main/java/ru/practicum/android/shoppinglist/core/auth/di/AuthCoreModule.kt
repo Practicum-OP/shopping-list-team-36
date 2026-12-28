@@ -9,6 +9,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
+import ru.practicum.android.shoppinglist.core.auth.data.refresh.AuthManager
+import ru.practicum.android.shoppinglist.core.auth.data.refresh.TokenAuthenticator
 import ru.practicum.android.shoppinglist.core.auth.data.session.AuthSessionInteractorImpl
 import ru.practicum.android.shoppinglist.core.auth.data.session.AuthStateHolder
 import ru.practicum.android.shoppinglist.core.auth.data.storage.AuthDataStore
@@ -32,4 +34,12 @@ val authCoreModule = module {
         )
     }
     single<AuthSessionInteractor> { AuthSessionInteractorImpl(get()) }
+    single {
+        AuthManager(
+            authApi = get(),
+            stateHolder = get(),
+            sessionInteractor = get(),
+        )
+    }
+    single { TokenAuthenticator(get()) }
 }

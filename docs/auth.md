@@ -170,7 +170,7 @@ DTO (`@Serializable`, имена полей через `@SerialName`):
 | `CheckResponseDto` | `is_valid: Boolean` |
 | `ErrorDto` | `code: String`, `message: String` |
 
-Ошибки HTTP приходят как `HttpException`; тело ошибки разбирается в `ErrorDto` в репозитории `:feature:auth` и в `AuthManager`.
+Ошибки HTTP приходят как `HttpException`; тело ошибки разбирается в `ErrorDto` в репозитории `:feature:auth`. `AuthManager` смотрит только на код ответа.
 
 ### Сессия (`:core:auth`)
 
@@ -192,7 +192,7 @@ interface SessionChecker {
 `AuthManager` (класс `:core:auth`, не интерфейс фичам):
 
 ```kotlin
-class AuthManager(
+class AuthManager internal constructor(
     private val authApi: AuthApiService, // базовый клиент, без TokenAuthenticator
     private val stateHolder: AuthStateHolder,
     private val sessionInteractor: AuthSessionInteractor,
@@ -204,7 +204,7 @@ class AuthManager(
 
 sealed interface RefreshResult {
     data class Success(val accessToken: String) : RefreshResult
-    data object SessionExpired : RefreshResult
+    data object SessionExpired : RefreshResult // сессии нет: её завершил сервер или пользователь вышел
     data object NetworkError : RefreshResult
 }
 ```
@@ -261,6 +261,7 @@ fun NavGraphBuilder.recoveryScreen(onBack: () -> Unit)
 | авторизованный | `AuthQualifiers.authorizedRetrofit` | всё из базового + `AuthInterceptor` + `TokenAuthenticator` | `AuthCheckApiService` и будущие запросы с токеном |
 
 - Ручки авторизации идут через базовый клиент: refresh не может запустить сам себя, DI-цикла нет.
+- У клиентов должны быть **разные `Dispatcher`**: `baseClient.newBuilder()` без нового `Dispatcher` не подходит. `TokenAuthenticator` держит поток, пока идёт refresh, а на один хост `Dispatcher` пускает 5 запросов. При общем `Dispatcher` пять одновременных `401` займут все места, refresh не начнётся, и запросы зависнут.
 - `Json { ignoreUnknownKeys = true }`.
 - `AuthInterceptor` берёт access-токен из `AuthManager` лениво (`lazy { get<AuthManager>() }`) и добавляет `Authorization: Bearer <token>`. Без сессии запрос уходит без заголовка.
 
@@ -270,14 +271,17 @@ fun NavGraphBuilder.recoveryScreen(onBack: () -> Unit)
 2. Если токен в запросе уже не совпадает с текущим, повторяем запрос с текущим: refresh сделал другой поток.
 3. Иначе вызываем `AuthManager.refreshTokens(failedAccessToken)` через `runBlocking` - только на потоке OkHttp.
 4. `Success` - повторяем запрос с новым токеном. `SessionExpired` или `NetworkError` - возвращаем `null`, запрос завершается с `401`.
-5. Не больше 5 попыток на один запрос (по цепочке `priorResponse`).
+5. Не больше 5 попыток на один запрос вместе с первой (по цепочке `priorResponse`).
 
 `AuthManager.refreshTokens`:
 
 - под `Mutex`; если текущий access уже не равен `failedAccessToken`, возвращает текущий без запроса;
 - `200` с непустыми токенами → `onTokensRefreshed`, `Success`;
 - `401`/`403` или пустые токены в ответе → `onSessionExpired`, `SessionExpired`;
-- `IOException` и `5xx` → `NetworkError`, сессия и данные не меняются.
+- `IOException`, остальные коды и ответ, который не разбирается как JSON, → `NetworkError`, сессия и данные не меняются;
+- начатый refresh доводится до конца, даже если вызвавшего отменили: иначе новый refresh-токен потеряется;
+- если за время запроса пользователь вышел или вошёл заново, ответ не применяется, новая сессия не меняется;
+- если очистка при истечении не удалась, исключение наружу не уходит, сессия остаётся, и следующий refresh повторит попытку.
 
 На стенде `auth/check` не отвечает `401`, поэтому на практике refresh запускает `SessionChecker`. `TokenAuthenticator` нужен для будущих запросов с токеном и проверяется тестами с MockWebServer.
 
