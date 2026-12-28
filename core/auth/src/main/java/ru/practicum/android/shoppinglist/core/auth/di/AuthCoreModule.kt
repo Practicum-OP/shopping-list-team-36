@@ -4,9 +4,15 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
+import ru.practicum.android.shoppinglist.core.auth.data.session.AuthSessionInteractorImpl
+import ru.practicum.android.shoppinglist.core.auth.data.session.AuthStateHolder
 import ru.practicum.android.shoppinglist.core.auth.data.storage.AuthDataStore
+import ru.practicum.android.shoppinglist.core.auth.domain.AuthSessionInteractor
 
 val authCoreModule = module {
     single(AuthQualifiers.authDataStore) {
@@ -17,4 +23,13 @@ val authCoreModule = module {
         )
     }
     single { AuthDataStore(get(AuthQualifiers.authDataStore)) }
+    single {
+        AuthStateHolder(
+            storage = get(),
+            userDataCleaner = get(),
+            // Живёт столько же, сколько процесс
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
+    }
+    single<AuthSessionInteractor> { AuthSessionInteractorImpl(get()) }
 }
