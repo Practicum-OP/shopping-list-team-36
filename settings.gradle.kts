@@ -21,11 +21,14 @@ dependencyResolutionManagement {
 }
 
 include(":app")
+include(":core:auth")
 include(":core:common")
 include(":core:database")
 include(":core:datastore")
 include(":core:designsystem")
 include(":core:model")
+include(":core:network")
+include(":feature:auth")
 include(":feature:lists")
 include(":feature:onboarding")
 include(":feature:products")

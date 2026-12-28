@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -68,6 +69,8 @@ private const val EDITOR_SCRIM_ALPHA = 0.32f
  * @param onFabClick действие по нажатию на FAB.
  * @param onDismiss закрытие по нажатию на затемнение или системной кнопке «Назад».
  * @param modifier внешний модификатор.
+ * @param snackbar снекбар слева от FAB. Стоит здесь, а не на экране под хостом, чтобы открытая
+ * форма с затемнением и клавиатура его не перекрывали.
  * @param sheet содержимое нижнего листа без собственного фона.
  * Фон, скругление и отступ от системной навигации задаёт хост.
  */
@@ -77,6 +80,7 @@ internal fun ProductEditorFabHost(
     onFabClick: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    snackbar: @Composable () -> Unit = {},
     sheet: @Composable () -> Unit,
 ) {
     BackHandler(enabled = isEditorOpen) { onDismiss() }
@@ -105,6 +109,7 @@ internal fun ProductEditorFabHost(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(horizontalSafe),
+            snackbar = snackbar,
             sheet = sheet,
         )
     }
@@ -139,6 +144,7 @@ private fun FabWithSheetColumn(
     onFabClick: () -> Unit,
     dockInset: Dp,
     editorPaneTitle: String,
+    snackbar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     sheet: @Composable () -> Unit,
 ) {
@@ -163,6 +169,7 @@ private fun FabWithSheetColumn(
         EditorFab(
             isEditorOpen = isEditorOpen,
             onClick = onFabClick,
+            snackbar = snackbar,
         )
         Spacer(modifier = Modifier.height(Dimens.fabMarginBottom))
         EditorSheet(
@@ -177,13 +184,15 @@ private fun FabWithSheetColumn(
 private fun EditorFab(
     isEditorOpen: Boolean,
     onClick: () -> Unit,
+    snackbar: @Composable () -> Unit,
 ) {
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Dimens.fabMarginHorizontal),
-        contentAlignment = Alignment.CenterEnd,
+            .padding(end = Dimens.fabMarginHorizontal),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        Box(modifier = Modifier.weight(1f)) { snackbar() }
         AppFab(
             icon = painterResource(
                 if (isEditorOpen) {
