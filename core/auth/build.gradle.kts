@@ -14,6 +14,7 @@ dependencies {
     implementation(projects.core.model)
 
     api(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.retrofit)
 
