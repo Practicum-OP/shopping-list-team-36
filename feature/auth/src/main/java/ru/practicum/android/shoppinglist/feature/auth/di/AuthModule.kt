@@ -1,5 +1,12 @@
 package ru.practicum.android.shoppinglist.feature.auth.di
 
 import org.koin.dsl.module
+import ru.practicum.android.shoppinglist.feature.auth.data.repository.AuthRepositoryImpl
+import ru.practicum.android.shoppinglist.feature.auth.domain.interactor.AuthInteractor
+import ru.practicum.android.shoppinglist.feature.auth.domain.interactor.AuthInteractorImpl
+import ru.practicum.android.shoppinglist.feature.auth.domain.repository.AuthRepository
 
-val authModule = module { }
+val authModule = module {
+    single<AuthRepository> { AuthRepositoryImpl(get()) }
+    single<AuthInteractor> { AuthInteractorImpl(get(), get()) }
+}
