@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import org.koin.androidx.compose.koinViewModel
 import ru.practicum.android.shoppinglist.core.designsystem.component.AppFab
+import ru.practicum.android.shoppinglist.core.designsystem.component.snackbarAtFabLevel
 import ru.practicum.android.shoppinglist.core.designsystem.theme.Dimens
 import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListTheme
 import ru.practicum.android.shoppinglist.core.designsystem.theme.isDarkTheme
@@ -43,6 +44,7 @@ import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsViewMod
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.ListsSearchOverlay
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.ListsSearchTopBar
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.ListsTopBar
+import ru.practicum.android.shoppinglist.feature.lists.ui.components.isSearchPanelOpen
 import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
 
 @Composable
@@ -60,6 +62,7 @@ internal fun ListsScreen(
     val currentOnListClick by rememberUpdatedState(onListClick)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val snackbarHostState = remember { SnackbarHostState() }
+    val dialogSnackbarHostState = remember { SnackbarHostState() }
     val errorMessage = stringResource(DesignSystemR.string.error_operation)
 
     LaunchedEffect(viewModel, lifecycle) {
@@ -68,10 +71,16 @@ internal fun ListsScreen(
                 when (event) {
                     is ListsEvent.OpenList -> currentOnListClick(event.listId)
                     // Снекбар показываем в отдельной корутине, чтобы не задерживать следующие события;
-                    // повторная ошибка заменяет текущий снекбар, а не встаёт в очередь
+                    // повторная ошибка заменяет текущий снекбар, а не встаёт в очередь.
+                    // Диалог с полем при ошибке остаётся открытым и закрыл бы снекбар экрана
                     ListsEvent.ShowError -> launch {
-                        snackbarHostState.currentSnackbarData?.dismiss()
-                        snackbarHostState.showSnackbar(errorMessage)
+                        val hostState = if (viewModel.dialog.value.isTitleDialog) {
+                            dialogSnackbarHostState
+                        } else {
+                            snackbarHostState
+                        }
+                        hostState.currentSnackbarData?.dismiss()
+                        hostState.showSnackbar(errorMessage)
                     }
                 }
             }
@@ -99,9 +108,14 @@ internal fun ListsScreen(
         modifier = modifier,
         searchQuery = searchQuery,
         snackbarHostState = snackbarHostState,
+        dialogSnackbarHostState = dialogSnackbarHostState,
         selectedListId = selectedListId,
     )
 }
+
+/** Диалог с полем названия: закрывается, только когда действие удалось. */
+private val ListsDialog?.isTitleDialog: Boolean
+    get() = this is ListsDialog.Create || this is ListsDialog.Rename
 
 @Composable
 private fun ListsContent(
@@ -111,6 +125,7 @@ private fun ListsContent(
     modifier: Modifier = Modifier,
     searchQuery: String? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    dialogSnackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     selectedListId: Long? = null,
 ) {
     BackHandler(enabled = searchQuery != null) { onIntent(ListsIntent.CloseSearch) }
@@ -129,6 +144,7 @@ private fun ListsContent(
                 onIntent = onIntent,
                 deletingListId = (dialog as? ListsDialog.Delete)?.listId,
                 selectedListId = selectedListId,
+                isSearchPanelOpen = searchQuery != null && isSearchPanelOpen(searchQuery, uiState),
             )
 
             ListsBottomControls(
@@ -149,7 +165,7 @@ private fun ListsContent(
         }
     }
 
-    ListsDialogHost(dialog = dialog, onIntent = onIntent)
+    ListsDialogHost(dialog = dialog, onIntent = onIntent, snackbarHostState = dialogSnackbarHostState)
 }
 
 /** Кнопка добавления и снекбар рядом с ней. */
@@ -175,8 +191,8 @@ private fun BoxScope.ListsBottomControls(
         hostState = snackbarHostState,
         modifier = Modifier
             .align(Alignment.BottomStart)
-            .padding(innerPadding),
-        isBesideFab = isFabVisible,
+            .padding(innerPadding)
+            .snackbarAtFabLevel(isFabVisible),
     )
 }
 
@@ -237,6 +253,21 @@ private fun ListsEmptySearchPreview() {
             onIntent = {},
             searchQuery = "Пар",
         )
+    }
+}
+
+@Preview(name = "Search error Light", showBackground = true, widthDp = 412, heightDp = 892)
+@Preview(
+    name = "Search error Dark",
+    showBackground = true,
+    widthDp = 412,
+    heightDp = 892,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun ListsSearchErrorPreview() {
+    ShoppingListTheme {
+        ListsContent(uiState = ListsUiState.Error, dialog = null, onIntent = {}, searchQuery = "Пар")
     }
 }
 

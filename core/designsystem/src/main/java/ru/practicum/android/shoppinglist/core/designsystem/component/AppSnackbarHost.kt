@@ -26,29 +26,31 @@ import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListThe
  * фон и текст из onSurface и surface, поэтому снекбар контрастный в обеих темах.
  * Длинный текст переносится в границах, которые задаёт [modifier].
  *
- * Снекбар ставится внизу экрана на уровне [AppFab]: по центру её высоты, а если кнопка
- * видна, то слева от неё, чтобы не перекрывать её ни в одной ориентации.
+ * Сам хост отступов снизу не задаёт: на экране с [AppFab] их добавляет [snackbarAtFabLevel].
  *
  * @param hostState состояние, через которое экран показывает снекбары.
  * @param modifier внешний модификатор, задаёт положение и доступную ширину.
- * @param isBesideFab видна ли кнопка добавления, рядом с которой стоит снекбар.
  */
 @Composable
 fun AppSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
-    isBesideFab: Boolean = false,
 ) {
-    SnackbarHost(
-        hostState = hostState,
-        modifier = modifier.padding(
-            end = if (isBesideFab) Dimens.fabMarginHorizontal + Dimens.fabSize else 0.dp,
-            bottom = Dimens.fabMarginBottom + (Dimens.fabSize - Dimens.snackbarMinHeight) / 2,
-        ),
-    ) { data ->
+    SnackbarHost(hostState = hostState, modifier = modifier) { data ->
         AppSnackbar(message = data.visuals.message)
     }
 }
+
+/**
+ * Ставит снекбар внизу экрана на уровне [AppFab]: по центру её высоты, а если кнопка
+ * видна, то слева от неё, чтобы не перекрывать её ни в одной ориентации.
+ *
+ * @param isFabVisible видна ли кнопка, рядом с которой стоит снекбар.
+ */
+fun Modifier.snackbarAtFabLevel(isFabVisible: Boolean): Modifier = padding(
+    end = if (isFabVisible) Dimens.fabMarginHorizontal + Dimens.fabSize else 0.dp,
+    bottom = Dimens.fabMarginBottom + (Dimens.fabSize - Dimens.snackbarMinHeight) / 2,
+)
 
 @Composable
 private fun AppSnackbar(message: String) {

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -23,6 +22,7 @@ import ru.practicum.android.shoppinglist.core.designsystem.component.AppSnackbar
 import ru.practicum.android.shoppinglist.core.designsystem.component.ErrorMessage
 import ru.practicum.android.shoppinglist.core.designsystem.component.LoadingIndicator
 import ru.practicum.android.shoppinglist.core.designsystem.component.screenCentered
+import ru.practicum.android.shoppinglist.core.designsystem.component.snackbarAtFabLevel
 import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -114,14 +114,7 @@ internal fun ProductsContent(
             innerPadding = innerPadding,
             onIntent = onIntent,
             deletingProductId = deletingProductId,
-        )
-        AppSnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .wrapContentSize(Alignment.BottomStart),
-            isBesideFab = uiState.listState.isFabVisible,
+            snackbarHostState = snackbarHostState,
         )
     }
     // Для отступов в горизонтальной ориентации, чтобы карточки не заходили под вырез камеры
@@ -142,7 +135,8 @@ internal fun ProductsContent(
     if (uiState.listState.isFabVisible) {
         ProductsFabHost(
             uiState = uiState,
-            onIntent = onIntent
+            onIntent = onIntent,
+            snackbarHostState = snackbarHostState,
         )
     }
 
@@ -155,6 +149,7 @@ private fun ProductsStateContent(
     innerPadding: PaddingValues,
     onIntent: (ProductsIntent) -> Unit,
     deletingProductId: Long?,
+    snackbarHostState: SnackbarHostState,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         when (productsListState) {
@@ -172,6 +167,16 @@ private fun ProductsStateContent(
                 modifier = Modifier.screenCentered(innerPadding),
             )
         }
+        // Когда видна кнопка, снекбар показывает её хост: он рисуется поверх затемнения и формы
+        if (!productsListState.isFabVisible) {
+            AppSnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(innerPadding)
+                    .snackbarAtFabLevel(isFabVisible = false),
+            )
+        }
     }
 }
 
@@ -179,6 +184,7 @@ private fun ProductsStateContent(
 private fun ProductsFabHost(
     uiState: ProductsUiState,
     onIntent: (ProductsIntent) -> Unit,
+    snackbarHostState: SnackbarHostState,
 ) {
     val draft = when (val form = uiState.form) {
         is ProductFormState.Add -> form.draft
@@ -195,6 +201,7 @@ private fun ProductsFabHost(
             }
         },
         onDismiss = { onIntent(ProductsIntent.Form.DismissForm) },
+        snackbar = { AppSnackbarHost(hostState = snackbarHostState) },
         sheet = {
             if (draft != null) {
                 ProductFormEditor(

@@ -32,7 +32,12 @@ import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsIntent
 import ru.practicum.android.shoppinglist.feature.lists.presentation.ListsUiState
 import ru.practicum.android.shoppinglist.feature.lists.ui.components.SwipeableListCard
 
-/** Основная область экрана списков по состоянию: заглушки, загрузка, ошибка или карточки. */
+/**
+ * Основная область экрана списков по состоянию: заглушки, загрузка, ошибка или карточки.
+ *
+ * @param isSearchPanelOpen контент закрыт панелью поиска. Загрузку и ошибку тогда показывает она,
+ * иначе TalkBack нашёл бы под панелью вторую кнопку «Повторить».
+ */
 @Composable
 internal fun ListsStateContent(
     uiState: ListsUiState,
@@ -40,6 +45,7 @@ internal fun ListsStateContent(
     onIntent: (ListsIntent) -> Unit,
     deletingListId: Long?,
     selectedListId: Long? = null,
+    isSearchPanelOpen: Boolean = false,
 ) {
     when (uiState) {
         ListsUiState.Empty -> PlaceholderMessage(
@@ -57,12 +63,16 @@ internal fun ListsStateContent(
         )
         // «Ничего не найдено» показывает панель поиска поверх контента
         is ListsUiState.EmptySearch -> Unit
-        ListsUiState.Loading -> LoadingIndicator(modifier = Modifier.screenCentered(innerPadding))
-        ListsUiState.Error -> ErrorMessage(
-            title = stringResource(R.string.lists_error_title),
-            onRetry = { onIntent(ListsIntent.Retry) },
-            modifier = Modifier.screenCentered(innerPadding),
-        )
+        ListsUiState.Loading -> if (!isSearchPanelOpen) {
+            LoadingIndicator(modifier = Modifier.screenCentered(innerPadding))
+        }
+        ListsUiState.Error -> if (!isSearchPanelOpen) {
+            ErrorMessage(
+                title = stringResource(R.string.lists_error_title),
+                onRetry = { onIntent(ListsIntent.Retry) },
+                modifier = Modifier.screenCentered(innerPadding),
+            )
+        }
     }
 }
 

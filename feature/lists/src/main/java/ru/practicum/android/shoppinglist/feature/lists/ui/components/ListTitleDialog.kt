@@ -1,6 +1,5 @@
 package ru.practicum.android.shoppinglist.feature.lists.ui.components
 
-import android.content.res.Configuration
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -28,11 +27,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -60,13 +61,12 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import ru.practicum.android.shoppinglist.core.designsystem.component.AppSnackbarHost
 import ru.practicum.android.shoppinglist.core.designsystem.theme.Dimens
-import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListTheme
 import ru.practicum.android.shoppinglist.feature.lists.R
 import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
 
@@ -86,21 +86,6 @@ private val untrimmedLineHeight = LineHeightStyle(LineHeightStyle.Alignment.Cent
 // Затемнение фона из макета. Окно диалога по умолчанию затемняет сильнее.
 private const val SCRIM_ALPHA = 0.32f
 
-/** Диалог создания списка: «Добавление списка», поле названия, «Отмена» / «Создать». */
-@Composable
-internal fun CreateListDialog(
-    onConfirm: (title: String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    ListTitleDialog(
-        headline = stringResource(R.string.lists_add_list_title),
-        iconRes = DesignSystemR.drawable.ic_add_list_24,
-        confirmText = stringResource(DesignSystemR.string.create),
-        onConfirm = onConfirm,
-        onDismiss = onDismiss,
-    )
-}
-
 /**
  * Диалог с полем названия списка. Общий для создания и переименования.
  *
@@ -118,6 +103,8 @@ internal fun CreateListDialog(
  * @param onConfirm вызывается с введённым названием.
  * @param onDismiss вызывается при «Отмене» и системной кнопке «Назад».
  * @param initialTitle начальный текст поля; курсор ставится в конец.
+ * @param snackbarHostState снекбары об ошибках при открытом диалоге. Показываются в его окне
+ * над клавиатурой: снекбар экрана остался бы под ними.
  */
 @Composable
 internal fun ListTitleDialog(
@@ -127,6 +114,7 @@ internal fun ListTitleDialog(
     onConfirm: (title: String) -> Unit,
     onDismiss: () -> Unit,
     initialTitle: String = "",
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var value by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(initialTitle, TextRange(initialTitle.length)))
@@ -170,8 +158,23 @@ internal fun ListTitleDialog(
                     onDismiss = onDismiss,
                 )
             }
+            DialogSnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = Dimens.spacing16),
+            )
         }
     }
+}
+
+/** Снекбар закрывается вместе с диалогом, чтобы не появиться снова при следующем открытии. */
+@Composable
+private fun DialogSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier) {
+    DisposableEffect(hostState) {
+        onDispose { hostState.currentSnackbarData?.dismiss() }
+    }
+    AppSnackbarHost(hostState = hostState, modifier = modifier)
 }
 
 /**
@@ -365,23 +368,6 @@ private fun DialogActions(
         }
         TextButton(onClick = onConfirm, enabled = confirmEnabled, colors = buttonColors) {
             Text(text = confirmText)
-        }
-    }
-}
-
-@Preview(name = "Light", showBackground = true, widthDp = 412, heightDp = 500)
-@Preview(
-    name = "Dark",
-    showBackground = true,
-    widthDp = 412,
-    heightDp = 500,
-    uiMode = Configuration.UI_MODE_NIGHT_YES,
-)
-@Composable
-private fun CreateListDialogPreview() {
-    ShoppingListTheme {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            CreateListDialog(onConfirm = {}, onDismiss = {})
         }
     }
 }
