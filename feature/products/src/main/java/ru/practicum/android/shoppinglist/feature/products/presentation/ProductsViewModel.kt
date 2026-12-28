@@ -15,17 +15,20 @@ import ru.practicum.android.shoppinglist.feature.products.navigation.ProductsRou
 /**
  * ViewModel экрана товаров.
  *
- * `listId` читается из `SavedStateHandle` по ключу `"listId"` — он совпадает
- * с именем аргумента маршрута [ProductsRoute]. Если ключа нет, используется
- * типобезопасное чтение через `savedStateHandle.toRoute<ProductsRoute>()`.
+ * На планшете `listId` приходит явно через [explicitListId], потому что экран товаров
+ * открыт правой панелью без своего маршрута. Иначе `listId` читается из `SavedStateHandle`
+ * по ключу `"listId"` — он совпадает с именем аргумента маршрута [ProductsRoute]. Если ключа нет,
+ * используется типобезопасное чтение через `savedStateHandle.toRoute<ProductsRoute>()`.
  */
 class ProductsViewModel(
     private val interactor: ProductsInteractor,
     private val savedStateHandle: SavedStateHandle,
     private val quantityFormatter: ProductsQuantityFormatter,
+    explicitListId: Long? = null,
 ) : ViewModel() {
 
-    private val listId: Long = savedStateHandle.get<Long>("listId")
+    private val listId: Long = explicitListId
+        ?: savedStateHandle.get<Long>("listId")
         ?: savedStateHandle.toRoute<ProductsRoute>().listId
 
     private val _events = Channel<ProductsEvent>(Channel.BUFFERED)
