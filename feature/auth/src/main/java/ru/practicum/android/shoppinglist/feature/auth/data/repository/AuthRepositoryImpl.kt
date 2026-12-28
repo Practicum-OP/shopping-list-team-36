@@ -11,6 +11,7 @@ import ru.practicum.android.shoppinglist.core.auth.data.dto.ErrorDto
 import ru.practicum.android.shoppinglist.core.auth.domain.AuthTokens
 import ru.practicum.android.shoppinglist.feature.auth.domain.AuthError
 import ru.practicum.android.shoppinglist.feature.auth.domain.AuthRepositoryResult
+import ru.practicum.android.shoppinglist.feature.auth.domain.AuthResult
 import ru.practicum.android.shoppinglist.feature.auth.domain.repository.AuthRepository
 
 internal class AuthRepositoryImpl(
@@ -29,18 +30,18 @@ internal class AuthRepositoryImpl(
         }
 
     @Suppress("TooGenericExceptionCaught")
-    override suspend fun recoverPassword(email: String): AuthError? =
+    override suspend fun recoverPassword(email: String): AuthResult =
         try {
             authApi.recoverPassword(email)
-            null
+            AuthResult.Success
         } catch (exception: HttpException) {
-            exception.toAuthError(isLogin = false)
+            AuthResult.Failure(exception.toAuthError(isLogin = false))
         } catch (exception: CancellationException) {
             throw exception
         } catch (_: IOException) {
-            AuthError.NETWORK
+            AuthResult.Failure(AuthError.NETWORK)
         } catch (_: Exception) {
-            AuthError.UNKNOWN
+            AuthResult.Failure(AuthError.UNKNOWN)
         }
 
     @Suppress("TooGenericExceptionCaught")

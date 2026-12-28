@@ -17,10 +17,7 @@ internal class AuthInteractorImpl(
         completeAuthentication(repository.register(email.trim(), password))
 
     override suspend fun recoverPassword(email: String): AuthResult =
-        when (val error = repository.recoverPassword(email.trim())) {
-            null -> AuthResult.Success
-            else -> AuthResult.Failure(error)
-        }
+        repository.recoverPassword(email.trim())
 
     private suspend fun completeAuthentication(result: AuthRepositoryResult): AuthResult =
         when (result) {

@@ -8,7 +8,6 @@ import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,6 +21,7 @@ import ru.practicum.android.shoppinglist.core.auth.data.dto.TokenPairDto
 import ru.practicum.android.shoppinglist.core.auth.domain.AuthTokens
 import ru.practicum.android.shoppinglist.feature.auth.domain.AuthError
 import ru.practicum.android.shoppinglist.feature.auth.domain.AuthRepositoryResult
+import ru.practicum.android.shoppinglist.feature.auth.domain.AuthResult
 
 class AuthRepositoryImplTest {
 
@@ -234,24 +234,24 @@ class AuthRepositoryImplTest {
     }
 
     @Test
-    fun recoverPasswordReturnsNullOnSuccess() = runTest {
-        assertNull(repository.recoverPassword(EMAIL))
+    fun recoverPasswordReturnsSuccess() = runTest {
+        assertEquals(AuthResult.Success, repository.recoverPassword(EMAIL))
         assertEquals(EMAIL, api.lastRecoverEmail)
     }
 
     @Test
     fun recoverPasswordMapsErrors() = runTest {
         api.recoverException = errorResponse(400, "INVALID_EMAIL")
-        assertEquals(AuthError.INVALID_EMAIL, repository.recoverPassword(EMAIL))
+        assertEquals(AuthResult.Failure(AuthError.INVALID_EMAIL), repository.recoverPassword(EMAIL))
 
         api.recoverException = IOException("offline")
-        assertEquals(AuthError.NETWORK, repository.recoverPassword(EMAIL))
+        assertEquals(AuthResult.Failure(AuthError.NETWORK), repository.recoverPassword(EMAIL))
 
         api.recoverException = errorResponse(503, "SERVICE_UNAVAILABLE")
-        assertEquals(AuthError.SERVER, repository.recoverPassword(EMAIL))
+        assertEquals(AuthResult.Failure(AuthError.SERVER), repository.recoverPassword(EMAIL))
 
         api.recoverException = IllegalStateException("unexpected")
-        assertEquals(AuthError.UNKNOWN, repository.recoverPassword(EMAIL))
+        assertEquals(AuthResult.Failure(AuthError.UNKNOWN), repository.recoverPassword(EMAIL))
     }
 
     @Test

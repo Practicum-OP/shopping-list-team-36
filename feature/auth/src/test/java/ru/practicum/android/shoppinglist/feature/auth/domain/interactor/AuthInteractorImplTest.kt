@@ -73,7 +73,7 @@ class AuthInteractorImplTest {
 
     @Test
     fun recoverPasswordReturnsFailure() = runTest {
-        repository.recoveryError = AuthError.NETWORK
+        repository.recoveryResult = AuthResult.Failure(AuthError.NETWORK)
 
         val result = interactor.recoverPassword(EMAIL)
 
@@ -94,7 +94,7 @@ private class FakeAuthRepository : AuthRepository {
         userId = 7L,
     )
     var registerResult: AuthRepositoryResult = loginResult
-    var recoveryError: AuthError? = null
+    var recoveryResult: AuthResult = AuthResult.Success
 
     val loginRequests = mutableListOf<Pair<String, String>>()
     val registerRequests = mutableListOf<Pair<String, String>>()
@@ -110,9 +110,9 @@ private class FakeAuthRepository : AuthRepository {
         return loginResult
     }
 
-    override suspend fun recoverPassword(email: String): AuthError? {
+    override suspend fun recoverPassword(email: String): AuthResult {
         recoveryRequests += email
-        return recoveryError
+        return recoveryResult
     }
 }
 
