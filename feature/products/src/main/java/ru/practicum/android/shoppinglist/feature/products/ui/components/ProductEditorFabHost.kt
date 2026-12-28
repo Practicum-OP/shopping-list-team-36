@@ -12,20 +12,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -60,7 +59,8 @@ private const val EDITOR_SCRIM_ALPHA = 0.32f
  * В свёрнутом состоянии FAB стоит в правом нижнем углу, в 16 dp от края и
  * 32 dp выше системной навигации. При открытии лист выезжает снизу, а FAB
  * поднимается вместе с ним, оставаясь в 32 dp выше листа. Клавиатура
- * поднимает FAB и лист вместе, поэтому FAB остаётся виден.
+ * поднимает FAB и лист вместе, поэтому FAB остаётся виден. Если над клавиатурой
+ * мало места, как в горизонтальной ориентации, FAB встаёт справа от листа.
  *
  * Хост занимает весь экран и рисует только оверлей: затемнение, FAB и лист.
  * Семантику фона под оверлеем скрывает экран, в котором используется хост.
@@ -101,14 +101,15 @@ internal fun ProductEditorFabHost(
             onDismiss = onDismiss,
             modifier = Modifier.matchParentSize(),
         )
-        FabWithSheetColumn(
+        FabWithSheet(
             isEditorOpen = isEditorOpen,
             onFabClick = onFabClick,
             dockInset = dockInset,
             editorPaneTitle = editorPaneTitle,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .windowInsetsPadding(horizontalSafe),
+                .windowInsetsPadding(horizontalSafe)
+                .statusBarsPadding(),
             snackbar = snackbar,
             sheet = sheet,
         )
@@ -139,7 +140,7 @@ private fun EditorScrim(
 }
 
 @Composable
-private fun FabWithSheetColumn(
+private fun FabWithSheet(
     isEditorOpen: Boolean,
     onFabClick: () -> Unit,
     dockInset: Dp,
@@ -148,7 +149,14 @@ private fun FabWithSheetColumn(
     modifier: Modifier = Modifier,
     sheet: @Composable () -> Unit,
 ) {
-    Column(
+    // Одно дерево для обеих раскладок: если бы поле переезжало в другое место композиции,
+    // оно теряло бы фокус, и клавиатура закрывалась бы сразу после открытия
+    Layout(
+        content = {
+            Box { snackbar() }
+            EditorFab(isEditorOpen = isEditorOpen, onClick = onFabClick)
+            Box { EditorSheet(isEditorOpen = isEditorOpen, sheet = sheet) }
+        },
         modifier = modifier
             .fillMaxWidth()
             // Над клавиатурой поднимаемся только вместе со своей формой. Клавиатуру может открыть
@@ -165,52 +173,21 @@ private fun FabWithSheetColumn(
                     Modifier
                 }
             ),
-    ) {
-        EditorFab(
-            isEditorOpen = isEditorOpen,
-            onClick = onFabClick,
-            snackbar = snackbar,
-        )
-        Spacer(modifier = Modifier.height(Dimens.fabMarginBottom))
-        EditorSheet(
-            isEditorOpen = isEditorOpen,
-            sheet = sheet,
-        )
-        Spacer(modifier = Modifier.height(dockInset))
-    }
+        measurePolicy = fabWithSheetMeasurePolicy(isEditorOpen = isEditorOpen, dockInset = dockInset),
+    )
 }
 
 @Composable
-private fun EditorFab(
-    isEditorOpen: Boolean,
-    onClick: () -> Unit,
-    snackbar: @Composable () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(end = Dimens.fabMarginHorizontal),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(modifier = Modifier.weight(1f)) { snackbar() }
-        AppFab(
-            icon = painterResource(
-                if (isEditorOpen) {
-                    DesignSystemR.drawable.ic_check_mark_24
-                } else {
-                    DesignSystemR.drawable.ic_plus_24
-                },
-            ),
-            contentDescription = stringResource(
-                if (isEditorOpen) {
-                    R.string.products_cd_save_product
-                } else {
-                    R.string.products_cd_add_product
-                },
-            ),
-            onClick = onClick,
-        )
-    }
+private fun EditorFab(isEditorOpen: Boolean, onClick: () -> Unit) {
+    AppFab(
+        icon = painterResource(
+            if (isEditorOpen) DesignSystemR.drawable.ic_check_mark_24 else DesignSystemR.drawable.ic_plus_24,
+        ),
+        contentDescription = stringResource(
+            if (isEditorOpen) R.string.products_cd_save_product else R.string.products_cd_add_product,
+        ),
+        onClick = onClick,
+    )
 }
 
 @Composable

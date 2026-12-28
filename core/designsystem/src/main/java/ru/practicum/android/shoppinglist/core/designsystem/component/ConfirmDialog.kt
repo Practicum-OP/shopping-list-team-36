@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -99,7 +101,13 @@ private fun ConfirmDialogContent(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Column(Modifier.padding(Dimens.dialogContentPadding)) {
-                ConfirmDialogHeader(title = title)
+                // Длинный заголовок прокручивается, чтобы кнопки не ушли за край экрана
+                ConfirmDialogHeader(
+                    title = title,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                )
                 ConfirmDialogActions(
                     onConfirm = onConfirm,
                     onDismiss = onDismiss,
@@ -112,9 +120,9 @@ private fun ConfirmDialogContent(
 }
 
 @Composable
-private fun ConfirmDialogHeader(title: String) {
+private fun ConfirmDialogHeader(title: String, modifier: Modifier = Modifier) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Dimens.spacing16),
     ) {
