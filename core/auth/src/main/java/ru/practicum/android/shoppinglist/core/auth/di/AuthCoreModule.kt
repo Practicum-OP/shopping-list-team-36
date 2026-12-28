@@ -29,8 +29,7 @@ val authCoreModule = module {
         AuthStateHolder(
             storage = get(),
             userDataCleaner = get(),
-            // Живёт столько же, сколько процесс
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            scope = processScope(),
         )
     }
     single<AuthSessionInteractor> { AuthSessionInteractorImpl(get()) }
@@ -38,8 +37,11 @@ val authCoreModule = module {
         AuthManager(
             authApi = get(),
             stateHolder = get(),
-            sessionInteractor = get(),
+            scope = processScope(),
         )
     }
     single { TokenAuthenticator(get()) }
 }
+
+/** Живёт столько же, сколько процесс. */
+private fun processScope() = CoroutineScope(SupervisorJob() + Dispatchers.Default)

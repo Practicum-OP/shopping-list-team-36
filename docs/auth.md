@@ -112,9 +112,10 @@ sealed interface SessionState {
 
 sealed interface AuthEvent {
     data class LoginSuccess(val tokens: AuthTokens, val userId: Long) : AuthEvent
-    data class TokensRefreshed(val tokens: AuthTokens) : AuthEvent
+    // expected - сессия, к которой относится событие: если она уже другая, событие ничего не меняет
+    data class TokensRefreshed(val tokens: AuthTokens, val expected: SessionState.Authorized? = null) : AuthEvent
     data object Logout : AuthEvent
-    data object SessionExpired : AuthEvent
+    data class SessionExpired(val expected: SessionState.Authorized? = null) : AuthEvent
 }
 
 data class AuthTokens(val accessToken: String, val refreshToken: String)
@@ -195,7 +196,7 @@ interface SessionChecker {
 class AuthManager internal constructor(
     private val authApi: AuthApiService, // базовый клиент, без TokenAuthenticator
     private val stateHolder: AuthStateHolder,
-    private val sessionInteractor: AuthSessionInteractor,
+    private val scope: CoroutineScope, // живёт столько же, сколько процесс
 ) {
     fun currentAccessToken(): String?
     // Single-flight: при параллельных вызовах выполняется один POST auth/refresh
@@ -275,13 +276,14 @@ fun NavGraphBuilder.recoveryScreen(onBack: () -> Unit)
 
 `AuthManager.refreshTokens`:
 
-- под `Mutex`; если текущий access уже не равен `failedAccessToken`, возвращает текущий без запроса;
-- `200` с непустыми токенами → `onTokensRefreshed`, `Success`;
-- `401`/`403` или пустые токены в ответе → `onSessionExpired`, `SessionExpired`;
+- если текущий access уже не равен `failedAccessToken`, возвращает текущий без запроса;
+- параллельные вызовы делят один запуск и получают его результат, в том числе ошибку;
+- `200` с непустыми токенами → событие `TokensRefreshed`, `Success`;
+- `401`/`403` или пустые токены в ответе → событие `SessionExpired`, результат `SessionExpired`;
 - `IOException`, остальные коды и ответ, который не разбирается как JSON, → `NetworkError`, сессия и данные не меняются;
-- начатый refresh доводится до конца, даже если вызвавшего отменили: иначе новый refresh-токен потеряется;
-- если за время запроса пользователь вышел или вошёл заново, ответ не применяется, новая сессия не меняется;
-- если очистка при истечении не удалась, исключение наружу не уходит, сессия остаётся, и следующий refresh повторит попытку.
+- запрос выполняется в `scope` процесса и доводится до конца, даже если вызвавшего отменили: иначе новый refresh-токен потеряется;
+- событие несёт сессию, для которой обновлялись токены. `AuthStateHolder` сверяет её и применяет событие под одним `Mutex`: если пользователь вышел или вошёл заново, новая сессия и её данные не меняются;
+- если очистка при истечении не удалась, исключение наружу не уходит, сессия остаётся, результат - `NetworkError`. Следующий refresh повторит попытку.
 
 На стенде `auth/check` не отвечает `401`, поэтому на практике refresh запускает `SessionChecker`. `TokenAuthenticator` нужен для будущих запросов с токеном и проверяется тестами с MockWebServer.
 
@@ -301,7 +303,7 @@ fun NavGraphBuilder.recoveryScreen(onBack: () -> Unit)
 
 Сессия истекает, когда refresh отвечает `401`/`403` (`INVALID_REFRESH_TOKEN`) или возвращает пустые токены.
 
-1. `AuthManager` вызывает `onSessionExpired()`.
+1. `AuthManager` отправляет в `AuthStateHolder` событие `SessionExpired`.
 2. Очищаются локальные данные (`UserDataCleaner`), токены (DataStore) и сессия в памяти. Тема и флаг онбординга остаются.
 3. `observeSession()` эмитит `Unauthorized`.
 4. `:app` переходит на `AuthRoute` с очисткой back stack и показывает «Сессия истекла, войдите снова».
