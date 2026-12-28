@@ -4,7 +4,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import okhttp3.mockwebserver.MockResponse
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -98,7 +97,7 @@ class AuthApiTest {
     }
 
     @Test
-    fun debugTtlIsSentOnlyWhenSessionStarts() = runBlocking {
+    fun ttlHeaderIsSentOnlyInDebugWhenSessionStarts() = runBlocking {
         network.respond = {
             MockResponse().setBody("""{"access_token":"a","refresh_token":"r","user_id":1}""")
         }
@@ -109,7 +108,13 @@ class AuthApiTest {
         api.recoverPassword("user@example.com")
 
         val withTtl = network.sent.filter { "X-Debug-Access-Ttl" in it.headers }.map { it.path }
-        assertEquals(listOf("/functions/v1/auth/registration", "/functions/v1/auth/login"), withTtl)
-        assertFalse(network.sent.isEmpty())
+        // CI запускает тесты и для release, там отладочного заголовка быть не должно
+        val expected = if (BuildConfig.DEBUG) {
+            listOf("/functions/v1/auth/registration", "/functions/v1/auth/login")
+        } else {
+            emptyList()
+        }
+        assertEquals(4, network.sent.size)
+        assertEquals(expected, withTtl)
     }
 }
