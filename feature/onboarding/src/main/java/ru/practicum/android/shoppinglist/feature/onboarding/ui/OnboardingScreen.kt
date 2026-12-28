@@ -2,14 +2,17 @@ package ru.practicum.android.shoppinglist.feature.onboarding.ui
 
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -22,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -39,6 +41,9 @@ import ru.practicum.android.shoppinglist.feature.onboarding.presentation.Onboard
 import ru.practicum.android.shoppinglist.feature.onboarding.presentation.OnboardingIntent
 import ru.practicum.android.shoppinglist.feature.onboarding.presentation.OnboardingUiState
 import ru.practicum.android.shoppinglist.feature.onboarding.presentation.OnboardingViewModel
+
+private val titleImageMaxWidth = 338.dp
+private val startButtonMaxWidth = 380.dp
 
 @Composable
 internal fun OnboardingScreen(
@@ -77,35 +82,74 @@ private fun OnboardingContent(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .clickable(
-                    enabled = !uiState.isFinishing,
-                    onClickLabel = stringResource(R.string.onboarding_continue),
-                    role = Role.Button,
-                ) {
-                    onIntent(OnboardingIntent.Start)
-                },
+                .padding(innerPadding),
         ) {
             OnboardingMessage(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(vertical = Dimens.placeholderImageVerticalPadding),
             )
-            Image(
+            OnboardingTitle(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(
                         top = Dimens.spacing16,
                         start = Dimens.titleHorizontalPadding,
                         end = Dimens.titleHorizontalPadding,
-                    )
-                    .widthIn(max = 338.dp)
-                    .fillMaxWidth(),
-                painter = painterResource(MaterialTheme.shoppingListImages.onboardingTitle),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
+                    ),
+            )
+            OnboardingStartButton(
+                enabled = !uiState.isFinishing,
+                onClick = { onIntent(OnboardingIntent.Start) },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(
+                        start = Dimens.screenHorizontalPadding,
+                        end = Dimens.screenHorizontalPadding,
+                        bottom = Dimens.spacing24,
+                    ),
             )
         }
+    }
+}
+
+@Composable
+private fun OnboardingTitle(modifier: Modifier = Modifier) {
+    Image(
+        modifier = modifier
+            .widthIn(max = titleImageMaxWidth)
+            .fillMaxWidth(),
+        painter = painterResource(MaterialTheme.shoppingListImages.onboardingTitle),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+    )
+}
+
+@Composable
+private fun OnboardingStartButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .widthIn(max = startButtonMaxWidth)
+            .fillMaxWidth(),
+        shape = RoundedCornerShape(Dimens.fabCornerRadius),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+        contentPadding = PaddingValues(horizontal = Dimens.spacing24),
+    ) {
+        Text(
+            text = stringResource(R.string.onboarding_start),
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
