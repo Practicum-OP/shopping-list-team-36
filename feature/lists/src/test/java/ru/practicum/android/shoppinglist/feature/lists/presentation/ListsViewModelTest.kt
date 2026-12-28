@@ -164,6 +164,24 @@ class ListsViewModelTest {
     }
 
     @Test
+    fun searchErrorAndRetryKeepQuery() = runTest(dispatcher) {
+        interactor.add("Продукты", "Дом")
+        val viewModel = subscribedViewModel()
+        interactor.searchFailure = IllegalStateException("db")
+        viewModel.onIntent(ListsIntent.OpenSearch)
+        viewModel.onIntent(ListsIntent.ChangeSearchQuery("дом"))
+        advanceTimeBy(DEBOUNCE_MS + 1)
+        assertEquals(ListsUiState.Error, viewModel.uiState.value)
+
+        interactor.searchFailure = null
+        viewModel.onIntent(ListsIntent.Retry)
+        assertEquals(ListsUiState.Loading, viewModel.uiState.value)
+        advanceTimeBy(DEBOUNCE_MS + 1)
+
+        assertEquals(ListsUiState.Search("дом", listOf(interactor.lists.value[1])), viewModel.uiState.value)
+    }
+
+    @Test
     fun createWithBlankTitleKeepsDialog() = runTest(dispatcher) {
         val viewModel = subscribedViewModel()
 
@@ -353,6 +371,7 @@ class ListsViewModelTest {
         val copiedIds = mutableListOf<Long>()
         var observeFlow: Flow<List<ShoppingList>>? = null
         var failure: Exception? = null
+        var searchFailure: Exception? = null
         var createGate: CompletableDeferred<Unit>? = null
         private var nextId = 1L
 
@@ -365,6 +384,7 @@ class ListsViewModelTest {
 
         override fun searchLists(query: String): Flow<List<ShoppingList>> {
             searchQueries += query
+            searchFailure?.let { error -> return flow { throw error } }
             return lists.map { all -> all.filter { it.title.contains(query, ignoreCase = true) } }
         }
 

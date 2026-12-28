@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.practicum.android.shoppinglist.core.model.Product
@@ -41,6 +42,9 @@ internal class ProductsStateStore(
     var list: ShoppingList? = null
         private set
     private var isListLoaded = false
+
+    /** Список был загружен, а потом его удалили: на планшете это возможно, пока открыта правая панель. */
+    private var isListDeleted = false
     var isLoadFailed = false
         private set
 
@@ -59,7 +63,12 @@ internal class ProductsStateStore(
             reload
                 .flatMapLatest {
                     combine(
-                        interactor.observeList(listId).retryProductsLoad(),
+                        // Название ставим сразу: если товары не загрузятся, шапка всё равно его покажет
+                        interactor.observeList(listId).retryProductsLoad().onEach { list ->
+                            if (list != null && list.title != state.listTitle) {
+                                update { it.copy(listTitle = list.title) }
+                            }
+                        },
                         interactor.observeProducts(listId).retryProductsLoad(),
                     ) { list, products -> LoadedData(list, products) }
                         .catch { handleLoadError(it) }
@@ -79,6 +88,7 @@ internal class ProductsStateStore(
 
         isLoadFailed = false
         isListLoaded = false
+        isListDeleted = false
         list = null
         products = null
         pendingSortMode = null
@@ -103,7 +113,8 @@ internal class ProductsStateStore(
         val listTitle = currentList?.title.orEmpty()
         val loadedProducts = products
         val nextListState = if (currentList == null) {
-            ProductsListState.Error
+            // Удаление - не ошибка загрузки: панель сейчас закроется, заглушка только мелькнула бы
+            if (isListDeleted) ProductsListState.Loading else ProductsListState.Error
         } else if (loadedProducts == null) {
             null
         } else {
@@ -220,6 +231,7 @@ internal class ProductsStateStore(
     }
 
     private fun handleLoaded(valueList: ShoppingList?, valueProducts: List<Product>) {
+        isListDeleted = valueList == null && (isListDeleted || list != null)
         list = valueList
         isListLoaded = true
         products = valueProducts

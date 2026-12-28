@@ -60,6 +60,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ru.practicum.android.shoppinglist.core.designsystem.component.ErrorMessage
+import ru.practicum.android.shoppinglist.core.designsystem.component.LoadingIndicator
 import ru.practicum.android.shoppinglist.core.designsystem.component.PlaceholderMessage
 import ru.practicum.android.shoppinglist.core.designsystem.icon.drawableRes
 import ru.practicum.android.shoppinglist.core.designsystem.theme.Dimens
@@ -126,11 +128,12 @@ internal fun ListsSearchTopBar(
 /**
  * Слой под шапкой поиска. Пока запрос пустой, экран со списками остаётся виден под затемнением,
  * тап по нему закрывает поиск. После ввода слой раскрывается в панель: найденные списки строками
- * или заглушка «ничего не найдено» по центру между шапкой и клавиатурой.
+ * или заглушка «ничего не найдено» по центру между шапкой и клавиатурой. Там же загрузка и ошибка
+ * с «Повторить»; ошибка раскрывает панель и при пустом запросе, иначе кнопка была бы под затемнением.
  *
  * @param query текущий запрос из ViewModel; от него зависит вид слоя без задержки поиска.
  * @param uiState результаты поиска.
- * @param onIntent закрытие поиска и открытие списка.
+ * @param onIntent закрытие поиска, открытие списка и повтор загрузки.
  * @param topPadding высота шапки поиска.
  */
 @Composable
@@ -140,7 +143,7 @@ internal fun ListsSearchOverlay(
     onIntent: (ListsIntent) -> Unit,
     topPadding: Dp,
 ) {
-    if (query.isBlank()) {
+    if (!isSearchPanelOpen(query, uiState)) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -156,14 +159,26 @@ internal fun ListsSearchOverlay(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Box(modifier = Modifier.windowInsetsPadding(horizontalSafeInsets)) {
-                SearchContent(uiState = uiState, onListClick = { onIntent(ListsIntent.OpenList(it)) })
+                SearchContent(
+                    uiState = uiState,
+                    onListClick = { onIntent(ListsIntent.OpenList(it)) },
+                    onRetry = { onIntent(ListsIntent.Retry) },
+                )
             }
         }
     }
 }
 
+/** Закрывает ли слой поиска экран непрозрачной панелью, а не затемнением. */
+internal fun isSearchPanelOpen(query: String, uiState: ListsUiState): Boolean =
+    query.isNotBlank() || uiState == ListsUiState.Error
+
 @Composable
-private fun SearchContent(uiState: ListsUiState, onListClick: (Long) -> Unit) {
+private fun SearchContent(uiState: ListsUiState, onListClick: (Long) -> Unit, onRetry: () -> Unit) {
+    val placeholderModifier = Modifier
+        .fillMaxSize()
+        .navigationBarsPadding()
+        .imePadding()
     when (uiState) {
         is ListsUiState.EmptySearch -> PlaceholderMessage(
             imageRes = MaterialTheme.shoppingListImages.emptySearch,
@@ -171,10 +186,13 @@ private fun SearchContent(uiState: ListsUiState, onListClick: (Long) -> Unit) {
             description = stringResource(R.string.lists_search_empty_description),
             contentMaxWidth = Dimens.searchPlaceholderImageWidth,
             textTopPadding = Dimens.searchPlaceholderTextTopPadding,
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding()
-                .imePadding(),
+            modifier = placeholderModifier,
+        )
+        ListsUiState.Loading -> LoadingIndicator(modifier = placeholderModifier)
+        ListsUiState.Error -> ErrorMessage(
+            title = stringResource(R.string.lists_error_title),
+            onRetry = onRetry,
+            modifier = placeholderModifier,
         )
         // Пока результаты пустого запроса не сменились ответом поиска, панель пустая, без мигания всех списков
         is ListsUiState.Search -> if (uiState.query.isNotBlank()) {
@@ -189,7 +207,8 @@ private fun SearchContent(uiState: ListsUiState, onListClick: (Long) -> Unit) {
                 }
             }
         }
-        else -> Unit
+        // Полный список до ответа поиска
+        is ListsUiState.Content, ListsUiState.Empty -> Unit
     }
 }
 

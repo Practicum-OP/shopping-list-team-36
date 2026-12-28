@@ -73,4 +73,11 @@ object Dimens {
     // Иллюстрация плейсхолдера пустого поиска
     val searchPlaceholderImageWidth = 284.dp
     val searchPlaceholderTextTopPadding = spacing32
+
+    // Заглушка ошибки
+    val errorIconSize = 48.dp
+
+    // Снекбар: минимальная высота однострочного снекбара Material 3
+    val snackbarMinHeight = 48.dp
+    val snackbarElevation = 6.dp
 }
