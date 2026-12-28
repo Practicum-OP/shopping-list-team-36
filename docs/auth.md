@@ -263,6 +263,7 @@ fun NavGraphBuilder.recoveryScreen(onBack: () -> Unit)
 - Ручки авторизации идут через базовый клиент: refresh не может запустить сам себя, DI-цикла нет.
 - У клиентов должны быть **разные `Dispatcher`**: `baseClient.newBuilder()` без нового `Dispatcher` не подходит. `TokenAuthenticator` держит поток, пока идёт refresh, а на один хост `Dispatcher` пускает 5 запросов. При общем `Dispatcher` пять одновременных `401` займут все места, refresh не начнётся, и запросы зависнут.
 - `Json { ignoreUnknownKeys = true }`.
+- Таймауты: соединение 10 с, чтение и запись 15 с, весь запрос 30 с.
 - `AuthInterceptor` берёт access-токен из `AuthManager` лениво (`lazy { get<AuthManager>() }`) и добавляет `Authorization: Bearer <token>`. Без сессии запрос уходит без заголовка.
 
 ### Refresh по 401 (`TokenAuthenticator`)
@@ -288,14 +289,15 @@ fun NavGraphBuilder.recoveryScreen(onBack: () -> Unit)
 ### Фоновая проверка (`SessionChecker`)
 
 - Запускается из `:app` после входа в списки (старт приложения и при возврате в приложение); старт **не ждёт** ответа.
+- Нет сессии - запрос не отправляется.
 - `is_valid=true` - ничего не делаем.
 - `is_valid=false` → `AuthManager.refreshTokens`; при `SessionExpired` сессия истекает (раздел 7).
-- Сетевая ошибка или `5xx` сессию не завершают: офлайн пользователь продолжает работать со списками.
+- Сетевая ошибка, ошибка HTTP или непонятный ответ на `auth/check` сессию не завершают: офлайн пользователь продолжает работать со списками.
 
 ### Логирование и debug
 
 - `HttpLoggingInterceptor` только в debug, уровень `HEADERS`, заголовки `Authorization` и `email` скрыты (`redactHeader`). Тела запросов и ответов (пароли, токены) не логируются. В release логирования нет.
-- Debug-интерцептор добавляет `X-Debug-Access-Ttl` только к `auth/registration` и `auth/login`; значение 5-900 секунд задаётся константой в debug-сборке.
+- Debug-интерцептор добавляет `X-Debug-Access-Ttl` только к `auth/registration` и `auth/login`; значение 5-900 секунд задаёт константа `TTL_SECONDS` в `DebugAccessTtlInterceptor`, по умолчанию 900, как на стенде. Чтобы проверить refresh без ожидания, её уменьшают локально и входят заново.
 
 ## 7. Истечение сессии
 
