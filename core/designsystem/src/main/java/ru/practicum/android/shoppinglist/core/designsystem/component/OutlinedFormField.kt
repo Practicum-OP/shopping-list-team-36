@@ -19,6 +19,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,10 +42,13 @@ private val fieldCornerRadius = 4.dp
  * @param placeholder подсказка, пока поле пустое.
  * @param modifier внешний модификатор: вес, отступы, `focusRequester`.
  * @param readOnly запрещает ввод, но оставляет поле фокусируемым.
- * @param isError подсвечивать ли поле как ошибочное.
+ * @param isError подсвечивать ли поле как ошибочное, даже если [errorText] не задан.
  * @param keyboardOptions тип клавиатуры и действие IME.
  * @param keyboardActions обработчики действий IME.
  * @param trailingIcon необязательная иконка справа, например стрелка списка.
+ * @param visualTransformation преобразование отображаемого текста, например скрытие пароля.
+ * @param errorText текст ошибки под полем; `null` или пустая строка - ошибки нет.
+ * @param reserveErrorSpace резервировать место под ошибку, чтобы поле не меняло высоту.
  */
 @Composable
 fun OutlinedFormField(
@@ -57,18 +62,28 @@ fun OutlinedFormField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     trailingIcon: @Composable (() -> Unit)? = null,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    errorText: String? = null,
+    reserveErrorSpace: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val visibleErrorText = errorText?.takeIf { it.isNotBlank() }
+    val fieldModifier = if (visibleErrorText != null) {
+        modifier.semantics { error(visibleErrorText) }
+    } else {
+        modifier
+    }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = fieldModifier,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         singleLine = true,
         readOnly = readOnly,
+        visualTransformation = visualTransformation,
         interactionSource = interactionSource,
     ) { innerTextField ->
         OutlinedFormFieldDecoration(
@@ -77,8 +92,11 @@ fun OutlinedFormField(
             placeholder = placeholder,
             innerTextField = innerTextField,
             interactionSource = interactionSource,
-            isError = isError,
+            isError = isError || visibleErrorText != null,
             trailingIcon = trailingIcon,
+            visualTransformation = visualTransformation,
+            errorText = visibleErrorText,
+            reserveErrorSpace = reserveErrorSpace,
         )
     }
 }
@@ -92,6 +110,9 @@ private fun OutlinedFormFieldDecoration(
     interactionSource: MutableInteractionSource,
     isError: Boolean,
     trailingIcon: @Composable (() -> Unit)?,
+    visualTransformation: VisualTransformation,
+    errorText: String?,
+    reserveErrorSpace: Boolean,
 ) {
     val colors = formFieldColors(isFilled = text.isNotEmpty())
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -103,7 +124,7 @@ private fun OutlinedFormFieldDecoration(
         innerTextField = innerTextField,
         enabled = true,
         singleLine = true,
-        visualTransformation = VisualTransformation.None,
+        visualTransformation = visualTransformation,
         interactionSource = interactionSource,
         label = {
             Text(
@@ -121,12 +142,15 @@ private fun OutlinedFormFieldDecoration(
             )
         },
         trailingIcon = trailingIcon,
-        colors = colors,
-        contentPadding = if (trailingIcon != null) {
-            OutlinedTextFieldDefaults.contentPadding(end = 0.dp)
+        supportingText = if (errorText != null || reserveErrorSpace) {
+            {
+                Text(text = errorText ?: " ", color = MaterialTheme.colorScheme.error)
+            }
         } else {
-            OutlinedTextFieldDefaults.contentPadding()
+            null
         },
+        colors = colors,
+        contentPadding = formFieldContentPadding(hasTrailingIcon = trailingIcon != null),
         container = {
             OutlinedTextFieldDefaults.Container(
                 enabled = true,
@@ -138,6 +162,12 @@ private fun OutlinedFormFieldDecoration(
             )
         },
     )
+}
+
+private fun formFieldContentPadding(hasTrailingIcon: Boolean) = if (hasTrailingIcon) {
+    OutlinedTextFieldDefaults.contentPadding(end = 0.dp)
+} else {
+    OutlinedTextFieldDefaults.contentPadding()
 }
 
 /**
