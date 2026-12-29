@@ -232,8 +232,8 @@ class RecoveryViewModelTest {
         assertTrue(invalidState.isEmailTouched)
         assertFalse(invalidState.isSendEnabled)
 
-        restoredInvalidViewModel.onIntent(RecoveryIntent.EmailChanged(EMAIL))
-        restoredInvalidViewModel.onIntent(RecoveryIntent.SendClicked)
+        viewModel.onIntent(RecoveryIntent.EmailChanged(EMAIL))
+        viewModel.onIntent(RecoveryIntent.SendClicked)
 
         val restoredSentViewModel = RecoveryViewModel(savedStateHandle.copy(), interactor)
         val sentState = restoredSentViewModel.uiState.value
