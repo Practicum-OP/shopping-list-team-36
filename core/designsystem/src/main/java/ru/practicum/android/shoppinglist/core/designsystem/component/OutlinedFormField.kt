@@ -12,7 +12,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -21,6 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,6 +40,8 @@ private val fieldCornerRadius = 4.dp
  * Собрано на `BasicTextField`, потому что у `OutlinedTextField` рамка в фокусе
  * всегда 2 dp, а в макете 3 dp. Подпись поднимается при фокусе или непустом
  * значении и закрывает линию рамки плашкой цвета поверхности.
+ *
+ * Курсор сначала стоит в конце текста, его положение переживает поворот экрана.
  *
  * @param value текущий текст поля.
  * @param onValueChange вызывается при каждом изменении текста.
@@ -73,9 +80,17 @@ fun OutlinedFormField(
     } else {
         modifier
     }
+    // Текст задаёт вызывающий код, здесь хранится только положение курсора:
+    // BasicTextField со строкой после поворота ставил бы его в начало
+    var fieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(value, TextRange(value.length)))
+    }
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        value = if (fieldValue.text == value) fieldValue else fieldValue.copy(text = value),
+        onValueChange = { newValue ->
+            fieldValue = newValue
+            if (newValue.text != value) onValueChange(newValue.text)
+        },
         modifier = fieldModifier,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
