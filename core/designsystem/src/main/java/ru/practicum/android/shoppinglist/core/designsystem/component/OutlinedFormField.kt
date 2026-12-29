@@ -19,6 +19,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,10 +68,15 @@ fun OutlinedFormField(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val visibleErrorText = errorText?.takeIf { it.isNotBlank() }
+    val fieldModifier = if (visibleErrorText != null) {
+        modifier.semantics { error(visibleErrorText) }
+    } else {
+        modifier
+    }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = fieldModifier,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
         keyboardOptions = keyboardOptions,
@@ -137,8 +144,7 @@ private fun OutlinedFormFieldDecoration(
         trailingIcon = trailingIcon,
         supportingText = if (errorText != null || reserveErrorSpace) {
             {
-                // Пробел сохраняет высоту строки, пока ошибки нет.
-                Text(text = errorText ?: " ")
+                Text(text = errorText ?: " ", color = MaterialTheme.colorScheme.error)
             }
         } else {
             null
