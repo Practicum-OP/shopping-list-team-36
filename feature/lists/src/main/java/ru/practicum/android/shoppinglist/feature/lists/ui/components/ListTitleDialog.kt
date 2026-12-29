@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +50,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -85,6 +86,9 @@ private val untrimmedLineHeight = LineHeightStyle(LineHeightStyle.Alignment.Cent
 
 // Затемнение фона из макета. Окно диалога по умолчанию затемняет сильнее.
 private const val SCRIM_ALPHA = 0.32f
+
+/** Начиная с этой высоты окна кнопки диалога закреплены снизу, ниже прокручиваются вместе с полем. */
+private const val PINNED_ACTIONS_MIN_WINDOW_HEIGHT_DP = 480
 
 /**
  * Диалог с полем названия списка. Общий для создания и переименования.
@@ -143,19 +147,17 @@ internal fun ListTitleDialog(
                 .padding(horizontal = Dimens.spacing16),
             contentAlignment = Alignment.Center,
         ) {
-            DialogCard {
+            DialogCard(
+                actions = {
+                    DialogActions(confirmText, confirmEnabled = canConfirm, onConfirm = confirm, onDismiss = onDismiss)
+                },
+            ) {
                 DialogHeader(headline = headline, iconRes = iconRes)
                 ListTitleField(
                     value = value,
                     onValueChange = { value = it },
                     onDone = confirm,
                     modifier = Modifier.padding(horizontal = Dimens.dialogContentPadding),
-                )
-                DialogActions(
-                    confirmText = confirmText,
-                    confirmEnabled = canConfirm,
-                    onConfirm = confirm,
-                    onDismiss = onDismiss,
                 )
             }
             DialogSnackbarHost(
@@ -178,11 +180,18 @@ private fun DialogSnackbarHost(hostState: SnackbarHostState, modifier: Modifier 
 }
 
 /**
- * Карточка диалога. Прокручивается, если вместе с клавиатурой не помещается по высоте,
- * например в горизонтальной ориентации.
+ * Карточка диалога. Если вместе с клавиатурой не помещается по высоте, например при крупном
+ * шрифте, [content] прокручивается, а [actions] остаются на виду. Когда места совсем мало,
+ * как в горизонтальной ориентации, прокручивается вся карточка, иначе кнопки вытеснили бы поле.
  */
 @Composable
-private fun DialogCard(content: @Composable ColumnScope.() -> Unit) {
+private fun DialogCard(
+    actions: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    // Высота окна, а не свободного места: она не меняется, пока выезжает клавиатура
+    val isActionsPinned = LocalConfiguration.current.screenHeightDp >= PINNED_ACTIONS_MIN_WINDOW_HEIGHT_DP
+    val scroll = Modifier.verticalScroll(rememberScrollState())
     Surface(
         modifier = Modifier
             .widthIn(max = Dimens.dialogMaxWidth)
@@ -190,7 +199,14 @@ private fun DialogCard(content: @Composable ColumnScope.() -> Unit) {
         shape = RoundedCornerShape(Dimens.dialogCornerRadius),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
-        Column(modifier = Modifier.verticalScroll(rememberScrollState()), content = content)
+        Column(modifier = if (isActionsPinned) Modifier else scroll) {
+            Column(
+                // Внутри прокрутки weight дал бы содержимому нулевую высоту
+                modifier = if (isActionsPinned) Modifier.weight(1f, fill = false).then(scroll) else Modifier,
+                content = content,
+            )
+            actions()
+        }
     }
 }
 
@@ -352,7 +368,8 @@ private fun DialogActions(
     onDismiss: () -> Unit,
 ) {
     val buttonColors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary)
-    Row(
+    // На узком экране с крупным шрифтом кнопки не помещаются в ряд, тогда вторая переносится вниз
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(

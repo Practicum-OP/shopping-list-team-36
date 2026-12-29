@@ -7,7 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import ru.practicum.android.shoppinglist.core.designsystem.component.OutlinedFormField
 import ru.practicum.android.shoppinglist.core.designsystem.format.labelRes
 import ru.practicum.android.shoppinglist.core.designsystem.theme.Dimens
@@ -64,6 +68,10 @@ import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
 private const val DRAG_HANDLE_RADIUS_PERCENT = 50
 private const val BUTTON_ON_SURFACE_ALPHA = 0.12f
 private const val DISABLED_ICON_ALPHA = 0.38f
+private const val FIELDS_IN_NARROW_ROW = 2
+
+/** Ниже этой ширины поля рядом с кнопками обрезают подписи и единицы. Для обычного размера шрифта. */
+private val singleRowMinWidth = 280.dp
 
 /**
  * Содержимое нижнего листа товара.
@@ -132,7 +140,8 @@ internal fun ProductFormEditor(
 }
 
 /**
- * Строка количества, единиц и кнопок шага.
+ * Строка количества, единиц и кнопок шага. На узком экране и при крупном шрифте
+ * кнопки переносятся под поля.
  *
  * «Плюс» активен всегда, «минус» — только пока количество больше минимума
  * для выбранной единицы. Неверное количество подсвечивает поле и делает
@@ -154,49 +163,57 @@ private fun FormFieldsRow(
     isUnitMenuExpanded: Boolean,
     onUnitMenuExpandedChange: (Boolean) -> Unit,
 ) {
-    val canDecrease = quantity != null && quantity > QuantityRules.min(draft.unit)
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing16),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        QuantityField(
-            value = draft.quantity,
-            isError = quantity == null,
-            onValueChange = { onDraftChange(draft.copy(quantity = sanitizeQuantityInput(it))) },
-            focusRequester = quantityFocusRequester,
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val isNarrow = maxWidth < singleRowMinWidth * LocalDensity.current.fontScale
+        // Меняется только расположение, а не дерево, поэтому поле не теряет фокус
+        FlowRow(
             modifier = Modifier
-                .weight(1f)
-                .padding(top = Dimens.spacing8
-                ),
-        )
-        UnitDropdown(
-            selectedUnit = draft.unit,
-            expanded = isUnitMenuExpanded,
-            onExpandedChange = onUnitMenuExpandedChange,
-            onUnitSelect = { unit -> onDraftChange(draft.selectUnit(unit)) },
-            modifier = Modifier
-                .weight(1f)
-                .padding(top = Dimens.spacing8
-                ),
-        )
-        Row(
-            modifier = Modifier.padding(top = Dimens.spacing8)
+                .fillMaxWidth()
+                .padding(top = fieldLabelTopPadding),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.spacing16, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(fieldLabelTopPadding),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            maxItemsInEachRow = if (isNarrow) FIELDS_IN_NARROW_ROW else Int.MAX_VALUE,
         ) {
-            QuantityButton(
-                iconRes = DesignSystemR.drawable.ic_minus_24,
-                description = stringResource(R.string.products_cd_minus),
-                enabled = canDecrease,
-                onClick = { onDraftChange(draft.decreaseQuantity()) },
+            QuantityField(
+                value = draft.quantity,
+                isError = quantity == null,
+                onValueChange = { onDraftChange(draft.copy(quantity = sanitizeQuantityInput(it))) },
+                focusRequester = quantityFocusRequester,
+                modifier = Modifier.weight(1f),
             )
-            QuantityButton(
-                iconRes = DesignSystemR.drawable.ic_plus_24,
-                description = stringResource(R.string.products_cd_plus),
-                enabled = true,
-                onClick = { onDraftChange(draft.increaseQuantity()) },
+            UnitDropdown(
+                selectedUnit = draft.unit,
+                expanded = isUnitMenuExpanded,
+                onExpandedChange = onUnitMenuExpandedChange,
+                onUnitSelect = { unit -> onDraftChange(draft.selectUnit(unit)) },
+                modifier = Modifier.weight(1f),
             )
+            QuantityButtons(draft = draft, quantity = quantity, onDraftChange = onDraftChange)
         }
+    }
+}
+
+/** Кнопки шага количества: «минус» и «плюс». */
+@Composable
+private fun QuantityButtons(
+    draft: ProductDraft,
+    quantity: Double?,
+    onDraftChange: (ProductDraft) -> Unit,
+) {
+    Row {
+        QuantityButton(
+            iconRes = DesignSystemR.drawable.ic_minus_24,
+            description = stringResource(R.string.products_cd_minus),
+            enabled = quantity != null && quantity > QuantityRules.min(draft.unit),
+            onClick = { onDraftChange(draft.decreaseQuantity()) },
+        )
+        QuantityButton(
+            iconRes = DesignSystemR.drawable.ic_plus_24,
+            description = stringResource(R.string.products_cd_plus),
+            enabled = true,
+            onClick = { onDraftChange(draft.increaseQuantity()) },
+        )
     }
 }
 

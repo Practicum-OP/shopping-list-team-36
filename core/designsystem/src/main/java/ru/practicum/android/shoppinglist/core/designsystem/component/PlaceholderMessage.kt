@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -28,14 +29,15 @@ import ru.practicum.android.shoppinglist.core.designsystem.theme.Dimens
 import ru.practicum.android.shoppinglist.core.designsystem.theme.ShoppingListTheme
 import ru.practicum.android.shoppinglist.core.designsystem.theme.shoppingListImages
 
-/** Ниже этой высоты иллюстрация с отступом и текстом уже не помещается. */
+/** Ниже этой высоты иллюстрация с отступом и текстом уже не помещается. Для обычного размера шрифта. */
 private val compactMaxHeight = 160.dp
 
 /**
  * Заглушка пустого состояния: иллюстрация, заголовок и описание по центру.
  *
  * Иллюстрация сжимается, если по высоте не хватает места, а когда его совсем мало,
- * например в горизонтальной ориентации над клавиатурой, остаётся только текст с прокруткой.
+ * например в горизонтальной ориентации над клавиатурой или при крупном шрифте, остаётся
+ * только текст. Если не помещается и он, текст прокручивается.
  * Положение на экране задаёт вызывающий код через [modifier].
  *
  * @param imageRes иллюстрация; декоративная, TalkBack читает только текст.
@@ -58,13 +60,10 @@ fun PlaceholderMessage(
         modifier = modifier.padding(horizontal = Dimens.placeholderImageHorizontalPadding),
         contentAlignment = Alignment.Center,
     ) {
-        val isCompact = maxHeight < compactMaxHeight
+        val isCompact = maxHeight < compactMaxHeight * LocalDensity.current.fontScale
         // Без иллюстрации текст занимает всю ширину, чтобы уместиться в меньше строк
         val textModifier = if (isCompact) Modifier else Modifier.widthIn(max = contentMaxWidth)
-        Column(
-            modifier = if (isCompact) Modifier.verticalScroll(rememberScrollState()) else Modifier,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (!isCompact) {
                 Image(
                     modifier = Modifier
@@ -85,7 +84,9 @@ fun PlaceholderMessage(
 @Composable
 private fun PlaceholderText(title: String, description: String, modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Dimens.spacing8),
     ) {
         Text(
