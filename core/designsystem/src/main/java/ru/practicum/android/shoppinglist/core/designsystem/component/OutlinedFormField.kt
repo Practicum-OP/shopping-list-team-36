@@ -46,6 +46,7 @@ private val fieldCornerRadius = 4.dp
  * @param trailingIcon необязательная иконка справа, например стрелка списка.
  * @param visualTransformation преобразование отображаемого текста, например скрытие пароля.
  * @param errorText текст ошибки под полем; `null` или пустая строка - ошибки нет.
+ * @param reserveErrorSpace резервировать место под ошибку, чтобы поле не меняло высоту.
  */
 @Composable
 fun OutlinedFormField(
@@ -61,6 +62,7 @@ fun OutlinedFormField(
     trailingIcon: @Composable (() -> Unit)? = null,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     errorText: String? = null,
+    reserveErrorSpace: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val visibleErrorText = errorText?.takeIf { it.isNotBlank() }
@@ -87,6 +89,7 @@ fun OutlinedFormField(
             trailingIcon = trailingIcon,
             visualTransformation = visualTransformation,
             errorText = visibleErrorText,
+            reserveErrorSpace = reserveErrorSpace,
         )
     }
 }
@@ -102,6 +105,7 @@ private fun OutlinedFormFieldDecoration(
     trailingIcon: @Composable (() -> Unit)?,
     visualTransformation: VisualTransformation,
     errorText: String?,
+    reserveErrorSpace: Boolean,
 ) {
     val colors = formFieldColors(isFilled = text.isNotEmpty())
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -131,9 +135,10 @@ private fun OutlinedFormFieldDecoration(
             )
         },
         trailingIcon = trailingIcon,
-        supportingText = if (errorText != null) {
+        supportingText = if (errorText != null || reserveErrorSpace) {
             {
-                Text(text = errorText)
+                // Пробел сохраняет высоту строки, пока ошибки нет.
+                Text(text = errorText ?: " ")
             }
         } else {
             null
