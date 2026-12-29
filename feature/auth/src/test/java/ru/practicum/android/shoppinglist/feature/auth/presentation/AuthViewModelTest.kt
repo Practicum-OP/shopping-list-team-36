@@ -3,41 +3,26 @@ package ru.practicum.android.shoppinglist.feature.auth.presentation
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import ru.practicum.android.shoppinglist.feature.auth.domain.AuthError
 import ru.practicum.android.shoppinglist.feature.auth.domain.AuthResult
-import ru.practicum.android.shoppinglist.feature.auth.domain.interactor.AuthInteractor
 import ru.practicum.android.shoppinglist.feature.auth.domain.validation.AuthFieldError
 import ru.practicum.android.shoppinglist.feature.auth.domain.validation.AuthValidator
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class AuthViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     private val interactor = FakeAuthInteractor()
     private val savedStateHandle = SavedStateHandle()
     private val viewModel by lazy { AuthViewModel(savedStateHandle, interactor) }
-
-    @Before
-    fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
 
     @Test
     fun initialStateIsEmptyFormWithDisabledLogin() {
@@ -313,28 +298,6 @@ class AuthViewModelTest {
 
     private fun SavedStateHandle.copy(): SavedStateHandle =
         SavedStateHandle(keys().associateWith { get<Any?>(it) })
-
-    private class FakeAuthInteractor : AuthInteractor {
-        var loginResult: AuthResult = AuthResult.Success
-        var loginGate: CompletableDeferred<AuthResult>? = null
-        var loginError: Throwable? = null
-        var loginCalls = 0
-
-        val loginRequests = mutableListOf<Pair<String, String>>()
-
-        override suspend fun login(email: String, password: String): AuthResult {
-            loginCalls++
-            loginRequests += email to password
-            loginError?.let { throw it }
-            return loginGate?.await() ?: loginResult
-        }
-
-        override suspend fun register(email: String, password: String): AuthResult =
-            error("register is not expected in AuthViewModel tests")
-
-        override suspend fun recoverPassword(email: String): AuthResult =
-            error("recoverPassword is not expected in AuthViewModel tests")
-    }
 
     private companion object {
         const val EMAIL = "user@mail.ru"

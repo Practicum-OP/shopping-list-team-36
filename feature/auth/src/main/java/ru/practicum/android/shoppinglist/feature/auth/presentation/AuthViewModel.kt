@@ -3,7 +3,6 @@ package ru.practicum.android.shoppinglist.feature.auth.presentation
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,7 +79,6 @@ class AuthViewModel(
         _events.trySend(event)
     }
 
-    @Suppress("TooGenericExceptionCaught")
     private fun submitLogin() {
         val currentState = _uiState.value
         if (!currentState.isLoginEnabled) return
@@ -88,12 +86,8 @@ class AuthViewModel(
         setState { it.copy(isLoading = true, snackbarError = null) }
 
         viewModelScope.launch {
-            val result = try {
+            val result = safeAuthRequest {
                 authInteractor.login(currentState.email, currentState.password)
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (_: Exception) {
-                AuthResult.Failure(AuthError.UNKNOWN)
             }
 
             when (result) {
@@ -155,12 +149,12 @@ class AuthViewModel(
         return AuthUiState(
             email = email,
             password = password,
-            emailError = restoreError(
+            emailError = savedStateHandle.restoreAuthFieldError(
                 key = KEY_EMAIL_ERROR,
                 isTouched = isEmailTouched,
                 fallback = { AuthValidator.validateEmail(email) },
             ),
-            passwordError = restoreError(
+            passwordError = savedStateHandle.restoreAuthFieldError(
                 key = KEY_PASSWORD_ERROR,
                 isTouched = isPasswordTouched,
                 fallback = { AuthValidator.validatePassword(password) },
@@ -171,24 +165,13 @@ class AuthViewModel(
         )
     }
 
-    private fun restoreError(
-        key: String,
-        isTouched: Boolean,
-        fallback: () -> AuthFieldError?,
-    ): AuthFieldError? {
-        if (!isTouched) return null
-
-        val savedName = savedStateHandle.get<String>(key)
-        return AuthFieldError.entries.firstOrNull { it.name == savedName } ?: fallback()
-    }
-
     private fun persistState(state: AuthUiState) {
         savedStateHandle[KEY_EMAIL] = state.email
         savedStateHandle[KEY_PASSWORD] = state.password
         savedStateHandle[KEY_EMAIL_TOUCHED] = state.isEmailTouched
         savedStateHandle[KEY_PASSWORD_TOUCHED] = state.isPasswordTouched
-        savedStateHandle[KEY_EMAIL_ERROR] = state.emailError?.name
-        savedStateHandle[KEY_PASSWORD_ERROR] = state.passwordError?.name
+        savedStateHandle.saveAuthFieldError(KEY_EMAIL_ERROR, state.emailError)
+        savedStateHandle.saveAuthFieldError(KEY_PASSWORD_ERROR, state.passwordError)
         savedStateHandle[KEY_PASSWORD_VISIBLE] = state.isPasswordVisible
     }
 
