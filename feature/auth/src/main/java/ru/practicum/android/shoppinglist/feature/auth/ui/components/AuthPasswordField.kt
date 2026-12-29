@@ -29,6 +29,7 @@ internal fun AuthPasswordField(
     onToggleVisibility: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    onNext: () -> Unit = {},
 ) {
     val visibilityDescription = stringResource(
         if (isVisible) R.string.auth_hide_password else R.string.auth_show_password,
@@ -45,7 +46,10 @@ internal fun AuthPasswordField(
             keyboardType = KeyboardType.Password,
             imeAction = imeAction,
         ),
-        keyboardActions = KeyboardActions(onDone = { if (enabled) onDone() }),
+        keyboardActions = KeyboardActions(
+            onNext = { if (enabled) onNext() },
+            onDone = { if (enabled) onDone() },
+        ),
         trailingIcon = {
             IconButton(onClick = onToggleVisibility, enabled = enabled) {
                 Icon(

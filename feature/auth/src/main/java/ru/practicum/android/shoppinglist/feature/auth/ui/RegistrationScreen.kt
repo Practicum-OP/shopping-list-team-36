@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.Lifecycle
@@ -116,6 +119,7 @@ private fun RegistrationPasswordFields(
     modifier: Modifier = Modifier,
 ) {
     val enabled = !uiState.isLoading
+    val repeatedPasswordFocusRequester = remember { FocusRequester() }
 
     Column(
         modifier = modifier,
@@ -132,6 +136,7 @@ private fun RegistrationPasswordFields(
             onValueChange = { onIntent(RegistrationIntent.PasswordChanged(it)) },
             onToggleVisibility = { onIntent(RegistrationIntent.TogglePasswordVisibility) },
             onDone = { onIntent(RegistrationIntent.RegisterClicked) },
+            onNext = { repeatedPasswordFocusRequester.requestFocus() },
             modifier = Modifier.fillMaxWidth(),
         )
         AuthPasswordField(
@@ -148,7 +153,9 @@ private fun RegistrationPasswordFields(
             onValueChange = { onIntent(RegistrationIntent.RepeatedPasswordChanged(it)) },
             onToggleVisibility = { onIntent(RegistrationIntent.ToggleRepeatedPasswordVisibility) },
             onDone = { onIntent(RegistrationIntent.RegisterClicked) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(repeatedPasswordFocusRequester),
         )
     }
 }
