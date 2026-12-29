@@ -47,12 +47,15 @@ internal class AuthStateHolder(
                 val current = restoreIfNeeded()
                 when (event) {
                     is AuthEvent.LoginSuccess -> logIn(event)
-                    is AuthEvent.TokensRefreshed -> updateTokens(current, event)
-                    AuthEvent.Logout, AuthEvent.SessionExpired -> endSession(current)
+                    is AuthEvent.TokensRefreshed -> if (current.matches(event.expected)) updateTokens(current, event)
+                    is AuthEvent.SessionExpired -> if (current.matches(event.expected)) endSession(current)
+                    AuthEvent.Logout -> endSession(current)
                 }
             }
         }
     }
+
+    private fun SessionState.matches(expected: SessionState.Authorized?) = expected == null || this == expected
 
     private suspend fun restoreIfNeeded(): SessionState =
         session.value ?: storage.observeSession().first().toSessionState().also { session.value = it }

@@ -4,6 +4,10 @@ plugins {
 
 android {
     namespace = "ru.practicum.android.shoppinglist.core.network"
+
+    buildFeatures {
+        buildConfig = true
+    }
 }
 
 dependencies {
@@ -17,5 +21,7 @@ dependencies {
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
 
+    testImplementation(projects.core.database)
+    testImplementation(libs.androidx.datastore.preferences)
     testImplementation(libs.okhttp.mockwebserver)
 }
