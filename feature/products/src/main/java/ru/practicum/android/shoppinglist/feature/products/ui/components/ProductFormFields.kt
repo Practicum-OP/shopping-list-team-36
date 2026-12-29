@@ -8,14 +8,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import ru.practicum.android.shoppinglist.core.designsystem.component.OutlinedFormField
-import ru.practicum.android.shoppinglist.core.designsystem.theme.Dimens
 import ru.practicum.android.shoppinglist.feature.products.R
+
+/**
+ * Отступ над полем под поднятую подпись: она выступает над рамкой на половину своей высоты.
+ * Задан в sp, как в Material, чтобы при крупном шрифте подпись не обрезалась.
+ */
+internal val fieldLabelTopPadding: Dp
+    @Composable get() = with(LocalDensity.current) { 8.sp.toDp() }
 
 /**
  * Поле с названием товара.
@@ -42,7 +51,7 @@ internal fun FormSheetNameField(
         label = stringResource(R.string.products_product),
         placeholder = stringResource(R.string.products_add_new_product),
         modifier = modifier
-            .padding(top = Dimens.spacing8)
+            .padding(top = fieldLabelTopPadding)
             .fillMaxWidth()
             .focusRequester(focusRequester),
         keyboardOptions = KeyboardOptions(

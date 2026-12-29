@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -164,16 +166,22 @@ private fun OnboardingMessage(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .weight(1f, fill = false)
                 .widthIn(max = Dimens.placeholderImageWidth)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .padding(bottom = Dimens.placeholderTextTopPadding),
             painter = painterResource(MaterialTheme.shoppingListImages.onboardingWelcome),
             contentDescription = null,
             contentScale = ContentScale.Fit,
         )
+        OnboardingText()
+    }
+}
 
+/** Приветствие и описание. Прокручиваются, если при крупном шрифте не помещаются по высоте. */
+@Composable
+private fun OnboardingText() {
+    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = Dimens.placeholderTextTopPadding),
+            modifier = Modifier.fillMaxWidth(),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
             text = stringResource(R.string.onboarding_welcome),
