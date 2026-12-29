@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -323,20 +323,22 @@ private fun AuthSecondaryActions(
         TextButton(
             onClick = onRegisterClick,
             enabled = enabled,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(Dimens.buttonHeight),
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(text = stringResource(R.string.auth_register))
+            Text(
+                text = stringResource(R.string.auth_register),
+                textAlign = TextAlign.Center,
+            )
         }
         TextButton(
             onClick = onRecoveryClick,
             enabled = enabled,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(Dimens.buttonHeight),
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(text = stringResource(R.string.auth_recover_password))
+            Text(
+                text = stringResource(R.string.auth_recover_password),
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
