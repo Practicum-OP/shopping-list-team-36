@@ -40,10 +40,12 @@ private val fieldCornerRadius = 4.dp
  * @param placeholder подсказка, пока поле пустое.
  * @param modifier внешний модификатор: вес, отступы, `focusRequester`.
  * @param readOnly запрещает ввод, но оставляет поле фокусируемым.
- * @param isError подсвечивать ли поле как ошибочное.
+ * @param isError подсвечивать ли поле как ошибочное, даже если [errorText] не задан.
  * @param keyboardOptions тип клавиатуры и действие IME.
  * @param keyboardActions обработчики действий IME.
  * @param trailingIcon необязательная иконка справа, например стрелка списка.
+ * @param visualTransformation преобразование отображаемого текста, например скрытие пароля.
+ * @param errorText текст ошибки под полем; `null` или пустая строка - ошибки нет.
  */
 @Composable
 fun OutlinedFormField(
@@ -57,8 +59,11 @@ fun OutlinedFormField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     trailingIcon: @Composable (() -> Unit)? = null,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    errorText: String? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val visibleErrorText = errorText?.takeIf { it.isNotBlank() }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -69,6 +74,7 @@ fun OutlinedFormField(
         keyboardActions = keyboardActions,
         singleLine = true,
         readOnly = readOnly,
+        visualTransformation = visualTransformation,
         interactionSource = interactionSource,
     ) { innerTextField ->
         OutlinedFormFieldDecoration(
@@ -77,8 +83,10 @@ fun OutlinedFormField(
             placeholder = placeholder,
             innerTextField = innerTextField,
             interactionSource = interactionSource,
-            isError = isError,
+            isError = isError || visibleErrorText != null,
             trailingIcon = trailingIcon,
+            visualTransformation = visualTransformation,
+            errorText = visibleErrorText,
         )
     }
 }
@@ -92,6 +100,8 @@ private fun OutlinedFormFieldDecoration(
     interactionSource: MutableInteractionSource,
     isError: Boolean,
     trailingIcon: @Composable (() -> Unit)?,
+    visualTransformation: VisualTransformation,
+    errorText: String?,
 ) {
     val colors = formFieldColors(isFilled = text.isNotEmpty())
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -103,7 +113,7 @@ private fun OutlinedFormFieldDecoration(
         innerTextField = innerTextField,
         enabled = true,
         singleLine = true,
-        visualTransformation = VisualTransformation.None,
+        visualTransformation = visualTransformation,
         interactionSource = interactionSource,
         label = {
             Text(
@@ -121,12 +131,15 @@ private fun OutlinedFormFieldDecoration(
             )
         },
         trailingIcon = trailingIcon,
-        colors = colors,
-        contentPadding = if (trailingIcon != null) {
-            OutlinedTextFieldDefaults.contentPadding(end = 0.dp)
+        supportingText = if (errorText != null) {
+            {
+                Text(text = errorText)
+            }
         } else {
-            OutlinedTextFieldDefaults.contentPadding()
+            null
         },
+        colors = colors,
+        contentPadding = formFieldContentPadding(hasTrailingIcon = trailingIcon != null),
         container = {
             OutlinedTextFieldDefaults.Container(
                 enabled = true,
@@ -138,6 +151,12 @@ private fun OutlinedFormFieldDecoration(
             )
         },
     )
+}
+
+private fun formFieldContentPadding(hasTrailingIcon: Boolean) = if (hasTrailingIcon) {
+    OutlinedTextFieldDefaults.contentPadding(end = 0.dp)
+} else {
+    OutlinedTextFieldDefaults.contentPadding()
 }
 
 /**
