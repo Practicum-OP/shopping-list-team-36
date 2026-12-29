@@ -19,6 +19,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,6 +48,7 @@ private val fieldCornerRadius = 4.dp
  * @param trailingIcon необязательная иконка справа, например стрелка списка.
  * @param visualTransformation преобразование отображаемого текста, например скрытие пароля.
  * @param errorText текст ошибки под полем; `null` или пустая строка - ошибки нет.
+ * @param reserveErrorSpace резервировать место под ошибку, чтобы поле не меняло высоту.
  */
 @Composable
 fun OutlinedFormField(
@@ -61,13 +64,19 @@ fun OutlinedFormField(
     trailingIcon: @Composable (() -> Unit)? = null,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     errorText: String? = null,
+    reserveErrorSpace: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val visibleErrorText = errorText?.takeIf { it.isNotBlank() }
+    val fieldModifier = if (visibleErrorText != null) {
+        modifier.semantics { error(visibleErrorText) }
+    } else {
+        modifier
+    }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = fieldModifier,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
         keyboardOptions = keyboardOptions,
@@ -87,6 +96,7 @@ fun OutlinedFormField(
             trailingIcon = trailingIcon,
             visualTransformation = visualTransformation,
             errorText = visibleErrorText,
+            reserveErrorSpace = reserveErrorSpace,
         )
     }
 }
@@ -102,6 +112,7 @@ private fun OutlinedFormFieldDecoration(
     trailingIcon: @Composable (() -> Unit)?,
     visualTransformation: VisualTransformation,
     errorText: String?,
+    reserveErrorSpace: Boolean,
 ) {
     val colors = formFieldColors(isFilled = text.isNotEmpty())
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -131,9 +142,9 @@ private fun OutlinedFormFieldDecoration(
             )
         },
         trailingIcon = trailingIcon,
-        supportingText = if (errorText != null) {
+        supportingText = if (errorText != null || reserveErrorSpace) {
             {
-                Text(text = errorText)
+                Text(text = errorText ?: " ", color = MaterialTheme.colorScheme.error)
             }
         } else {
             null
