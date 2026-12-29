@@ -112,9 +112,10 @@ sealed interface SessionState {
 
 sealed interface AuthEvent {
     data class LoginSuccess(val tokens: AuthTokens, val userId: Long) : AuthEvent
-    data class TokensRefreshed(val tokens: AuthTokens) : AuthEvent
+    // expected - сессия, к которой относится событие: если она уже другая, событие ничего не меняет
+    data class TokensRefreshed(val tokens: AuthTokens, val expected: SessionState.Authorized? = null) : AuthEvent
     data object Logout : AuthEvent
-    data object SessionExpired : AuthEvent
+    data class SessionExpired(val expected: SessionState.Authorized? = null) : AuthEvent
 }
 
 data class AuthTokens(val accessToken: String, val refreshToken: String)
@@ -170,7 +171,7 @@ DTO (`@Serializable`, имена полей через `@SerialName`):
 | `CheckResponseDto` | `is_valid: Boolean` |
 | `ErrorDto` | `code: String`, `message: String` |
 
-Ошибки HTTP приходят как `HttpException`; тело ошибки разбирается в `ErrorDto` в репозитории `:feature:auth` и в `AuthManager`.
+Ошибки HTTP приходят как `HttpException`; тело ошибки разбирается в `ErrorDto` в репозитории `:feature:auth`. `AuthManager` смотрит только на код ответа.
 
 ### Сессия (`:core:auth`)
 
@@ -192,10 +193,10 @@ interface SessionChecker {
 `AuthManager` (класс `:core:auth`, не интерфейс фичам):
 
 ```kotlin
-class AuthManager(
+class AuthManager internal constructor(
     private val authApi: AuthApiService, // базовый клиент, без TokenAuthenticator
     private val stateHolder: AuthStateHolder,
-    private val sessionInteractor: AuthSessionInteractor,
+    private val scope: CoroutineScope, // живёт столько же, сколько процесс
 ) {
     fun currentAccessToken(): String?
     // Single-flight: при параллельных вызовах выполняется один POST auth/refresh
@@ -204,7 +205,7 @@ class AuthManager(
 
 sealed interface RefreshResult {
     data class Success(val accessToken: String) : RefreshResult
-    data object SessionExpired : RefreshResult
+    data object SessionExpired : RefreshResult // сессии нет: её завершил сервер или пользователь вышел
     data object NetworkError : RefreshResult
 }
 ```
@@ -261,7 +262,9 @@ fun NavGraphBuilder.recoveryScreen(onBack: () -> Unit)
 | авторизованный | `AuthQualifiers.authorizedRetrofit` | всё из базового + `AuthInterceptor` + `TokenAuthenticator` | `AuthCheckApiService` и будущие запросы с токеном |
 
 - Ручки авторизации идут через базовый клиент: refresh не может запустить сам себя, DI-цикла нет.
+- У клиентов должны быть **разные `Dispatcher`**: `baseClient.newBuilder()` без нового `Dispatcher` не подходит. `TokenAuthenticator` держит поток, пока идёт refresh, а на один хост `Dispatcher` пускает 5 запросов. При общем `Dispatcher` пять одновременных `401` займут все места, refresh не начнётся, и запросы зависнут.
 - `Json { ignoreUnknownKeys = true }`.
+- Таймауты: соединение 10 с, чтение и запись 15 с, весь запрос 30 с.
 - `AuthInterceptor` берёт access-токен из `AuthManager` лениво (`lazy { get<AuthManager>() }`) и добавляет `Authorization: Bearer <token>`. Без сессии запрос уходит без заголовка.
 
 ### Refresh по 401 (`TokenAuthenticator`)
@@ -270,34 +273,39 @@ fun NavGraphBuilder.recoveryScreen(onBack: () -> Unit)
 2. Если токен в запросе уже не совпадает с текущим, повторяем запрос с текущим: refresh сделал другой поток.
 3. Иначе вызываем `AuthManager.refreshTokens(failedAccessToken)` через `runBlocking` - только на потоке OkHttp.
 4. `Success` - повторяем запрос с новым токеном. `SessionExpired` или `NetworkError` - возвращаем `null`, запрос завершается с `401`.
-5. Не больше 5 попыток на один запрос (по цепочке `priorResponse`).
+5. Не больше 5 попыток на один запрос вместе с первой (по цепочке `priorResponse`).
 
 `AuthManager.refreshTokens`:
 
-- под `Mutex`; если текущий access уже не равен `failedAccessToken`, возвращает текущий без запроса;
-- `200` с непустыми токенами → `onTokensRefreshed`, `Success`;
-- `401`/`403` или пустые токены в ответе → `onSessionExpired`, `SessionExpired`;
-- `IOException` и `5xx` → `NetworkError`, сессия и данные не меняются.
+- если текущий access уже не равен `failedAccessToken`, возвращает текущий без запроса;
+- параллельные вызовы делят один запуск и получают его результат, в том числе ошибку;
+- `200` с непустыми токенами → событие `TokensRefreshed`, `Success`;
+- `401`/`403` или пустые токены в ответе → событие `SessionExpired`, результат `SessionExpired`;
+- `IOException`, остальные коды и ответ, который не разбирается как JSON, → `NetworkError`, сессия и данные не меняются;
+- запрос выполняется в `scope` процесса и доводится до конца, даже если вызвавшего отменили: иначе новый refresh-токен потеряется;
+- событие несёт сессию, для которой обновлялись токены. `AuthStateHolder` сверяет её и применяет событие под одним `Mutex`: если пользователь вышел или вошёл заново, новая сессия и её данные не меняются;
+- если очистка при истечении не удалась, исключение наружу не уходит, сессия остаётся, результат - `NetworkError`. Следующий refresh повторит попытку.
 
 На стенде `auth/check` не отвечает `401`, поэтому на практике refresh запускает `SessionChecker`. `TokenAuthenticator` нужен для будущих запросов с токеном и проверяется тестами с MockWebServer.
 
 ### Фоновая проверка (`SessionChecker`)
 
 - Запускается из `:app` после входа в списки (старт приложения и при возврате в приложение); старт **не ждёт** ответа.
+- Нет сессии - запрос не отправляется.
 - `is_valid=true` - ничего не делаем.
 - `is_valid=false` → `AuthManager.refreshTokens`; при `SessionExpired` сессия истекает (раздел 7).
-- Сетевая ошибка или `5xx` сессию не завершают: офлайн пользователь продолжает работать со списками.
+- Сетевая ошибка, ошибка HTTP или непонятный ответ на `auth/check` сессию не завершают: офлайн пользователь продолжает работать со списками.
 
 ### Логирование и debug
 
 - `HttpLoggingInterceptor` только в debug, уровень `HEADERS`, заголовки `Authorization` и `email` скрыты (`redactHeader`). Тела запросов и ответов (пароли, токены) не логируются. В release логирования нет.
-- Debug-интерцептор добавляет `X-Debug-Access-Ttl` только к `auth/registration` и `auth/login`; значение 5-900 секунд задаётся константой в debug-сборке.
+- Debug-интерцептор добавляет `X-Debug-Access-Ttl` только к `auth/registration` и `auth/login`; значение 5-900 секунд задаёт константа `TTL_SECONDS` в `DebugAccessTtlInterceptor`, по умолчанию 900, как на стенде. Чтобы проверить refresh без ожидания, её уменьшают локально и входят заново.
 
 ## 7. Истечение сессии
 
 Сессия истекает, когда refresh отвечает `401`/`403` (`INVALID_REFRESH_TOKEN`) или возвращает пустые токены.
 
-1. `AuthManager` вызывает `onSessionExpired()`.
+1. `AuthManager` отправляет в `AuthStateHolder` событие `SessionExpired`.
 2. Очищаются локальные данные (`UserDataCleaner`), токены (DataStore) и сессия в памяти. Тема и флаг онбординга остаются.
 3. `observeSession()` эмитит `Unauthorized`.
 4. `:app` переходит на `AuthRoute` с очисткой back stack и показывает «Сессия истекла, войдите снова».

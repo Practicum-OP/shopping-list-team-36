@@ -20,4 +20,7 @@ dependencies {
 
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
+
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.retrofit.converter.kotlinx.serialization)
 }
