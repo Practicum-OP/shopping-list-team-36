@@ -2,4 +2,18 @@
     <string name="auth_login">Войти</string>
     <string name="auth_register">Зарегистрироваться</string>
     <string name="auth_recover_password">Восстановить пароль</string>
+    <string name="auth_email_label">Email</string>
+    <string name="auth_email_placeholder">Введите email</string>
+    <string name="auth_password_label">Пароль</string>
+    <string name="auth_password_placeholder">Введите пароль</string>
+    <string name="auth_show_password">Показать пароль</string>
+    <string name="auth_hide_password">Скрыть пароль</string>
+    <string name="auth_error_invalid_email">Введите корректный email</string>
+    <string name="auth_error_password_too_short">Пароль должен быть не короче 7 символов</string>
+    <string name="auth_error_password_too_long">Пароль должен быть не длиннее 128 символов</string>
+    <string name="auth_error_passwords_mismatch">Пароли не совпадают</string>
+    <string name="auth_error_invalid_credentials">Неверный email или пароль</string>
+    <string name="auth_error_network">Нет подключения к интернету</string>
+    <string name="auth_error_server">Сервис временно недоступен. Попробуйте позже</string>
+    <string name="auth_error_unknown">Что-то пошло не так. Попробуйте ещё раз</string>
 </resources>
