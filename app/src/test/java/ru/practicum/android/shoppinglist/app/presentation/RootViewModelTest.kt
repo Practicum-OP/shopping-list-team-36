@@ -1,9 +1,11 @@
 package ru.practicum.android.shoppinglist.app.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -12,13 +14,19 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import ru.practicum.android.shoppinglist.core.auth.domain.AuthSessionInteractor
+import ru.practicum.android.shoppinglist.core.auth.domain.AuthTokens
+import ru.practicum.android.shoppinglist.core.auth.domain.SessionState
 import ru.practicum.android.shoppinglist.core.datastore.domain.SettingsInteractor
 import ru.practicum.android.shoppinglist.core.model.ThemeMode
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RootViewModelTest {
 
-    private val interactor = FakeSettingsInteractor()
+    private val savedStateHandle = SavedStateHandle()
+    private val settings = FakeSettingsInteractor()
+    private val session = FakeSessionInteractor()
+    private val authorized = SessionState.Authorized(accessToken = "access", refreshToken = "refresh", userId = 1)
 
     @Before
     fun setUp() {
@@ -31,37 +39,120 @@ class RootViewModelTest {
     }
 
     @Test
-    fun showsOnboardingOnFirstLaunch() = runTest {
-        val viewModel = RootViewModel(interactor)
-
-        assertEquals(RootUiState.Ready(showOnboarding = true, themeMode = ThemeMode.LIGHT), viewModel.uiState.value)
+    fun startsWithOnboardingOnFirstLaunch() = runTest {
+        assertEquals(ready(RootSection.ONBOARDING), createViewModel().uiState.value)
     }
 
     @Test
-    fun skipsOnboardingWhenShown() = runTest {
-        interactor.onboardingShown.value = true
+    fun startsWithAuthWhenNoSession() = runTest {
+        settings.onboardingShown.value = true
 
-        val viewModel = RootViewModel(interactor)
-
-        assertEquals(RootUiState.Ready(showOnboarding = false, themeMode = ThemeMode.LIGHT), viewModel.uiState.value)
+        assertEquals(ready(RootSection.AUTH), createViewModel().uiState.value)
     }
 
     @Test
-    fun keepsStartScreenWhenOnboardingFlagChanges() = runTest {
-        val viewModel = RootViewModel(interactor)
+    fun startsWithListsWhenSessionExists() = runTest {
+        settings.onboardingShown.value = true
+        session.state.value = authorized
 
-        interactor.setOnboardingShown()
+        assertEquals(ready(RootSection.LISTS), createViewModel().uiState.value)
+    }
 
-        assertEquals(RootUiState.Ready(showOnboarding = true, themeMode = ThemeMode.LIGHT), viewModel.uiState.value)
+    @Test
+    fun staysLoadingUntilSessionIsRestored() = runTest {
+        settings.onboardingShown.value = true
+        session.state.value = null
+        val viewModel = createViewModel()
+
+        assertEquals(RootUiState.Loading, viewModel.uiState.value)
+
+        session.state.value = authorized
+        assertEquals(ready(RootSection.LISTS), viewModel.uiState.value)
+    }
+
+    @Test
+    fun keepsStartSectionWhenOnboardingFlagChanges() = runTest {
+        val viewModel = createViewModel()
+
+        settings.setOnboardingShown()
+
+        assertEquals(ready(RootSection.ONBOARDING), viewModel.uiState.value)
+    }
+
+    @Test
+    fun keepsStartSectionWhenSessionChanges() = runTest {
+        settings.onboardingShown.value = true
+        val viewModel = createViewModel()
+
+        session.state.value = authorized
+        viewModel.onSectionOpened(RootSection.LISTS)
+        assertEquals(ready(RootSection.AUTH), viewModel.uiState.value)
+
+        session.state.value = SessionState.Unauthorized
+        assertEquals(ready(RootSection.AUTH), viewModel.uiState.value)
     }
 
     @Test
     fun followsThemeChanges() = runTest {
-        val viewModel = RootViewModel(interactor)
+        val viewModel = createViewModel()
 
-        interactor.switchThemeMode()
+        settings.switchThemeMode()
 
-        assertEquals(RootUiState.Ready(showOnboarding = true, themeMode = ThemeMode.DARK), viewModel.uiState.value)
+        assertEquals(ready(RootSection.ONBOARDING, themeMode = ThemeMode.DARK), viewModel.uiState.value)
+    }
+
+    @Test
+    fun keepsBackStackAfterProcessDeathWhenSectionMatchesSession() = runTest {
+        settings.onboardingShown.value = true
+        createViewModel().onSectionOpened(RootSection.LISTS)
+        session.state.value = authorized
+
+        assertEquals(ready(RootSection.LISTS), createViewModel().uiState.value)
+    }
+
+    @Test
+    fun dropsAuthBackStackWhenLoginFinishedBeforeProcessDeath() = runTest {
+        settings.onboardingShown.value = true
+        createViewModel().onSectionOpened(RootSection.AUTH)
+        session.state.value = authorized
+
+        val viewModel = createViewModel()
+        assertEquals(ready(RootSection.LISTS, backStackId = 1), viewModel.uiState.value)
+
+        // Новый стек дальше восстанавливается под тем же номером
+        viewModel.onSectionOpened(RootSection.LISTS)
+        assertEquals(ready(RootSection.LISTS, backStackId = 1), createViewModel().uiState.value)
+    }
+
+    @Test
+    fun dropsListsBackStackWhenSessionIsLost() = runTest {
+        settings.onboardingShown.value = true
+        createViewModel().onSectionOpened(RootSection.LISTS)
+
+        assertEquals(ready(RootSection.AUTH, backStackId = 1), createViewModel().uiState.value)
+    }
+
+    private fun createViewModel() = RootViewModel(savedStateHandle, settings, session)
+
+    private fun ready(
+        startSection: RootSection,
+        backStackId: Int = 0,
+        themeMode: ThemeMode = ThemeMode.LIGHT,
+    ) = RootUiState.Ready(startSection = startSection, backStackId = backStackId, themeMode = themeMode)
+
+    /** null - сессия ещё не восстановлена. */
+    private class FakeSessionInteractor : AuthSessionInteractor {
+        val state = MutableStateFlow<SessionState?>(SessionState.Unauthorized)
+
+        override fun observeSession(): Flow<SessionState> = state.filterNotNull()
+
+        override suspend fun onLoginSuccess(tokens: AuthTokens, userId: Long) = Unit
+
+        override suspend fun onTokensRefreshed(tokens: AuthTokens) = Unit
+
+        override suspend fun logout() = Unit
+
+        override suspend fun onSessionExpired() = Unit
     }
 
     private class FakeSettingsInteractor : SettingsInteractor {

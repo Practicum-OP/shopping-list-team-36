@@ -10,12 +10,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import ru.practicum.android.shoppinglist.app.presentation.RootSection
+import ru.practicum.android.shoppinglist.feature.auth.navigation.AuthRoute
+import ru.practicum.android.shoppinglist.feature.auth.navigation.RecoveryRoute
+import ru.practicum.android.shoppinglist.feature.auth.navigation.RegistrationRoute
+import ru.practicum.android.shoppinglist.feature.auth.navigation.authScreen
+import ru.practicum.android.shoppinglist.feature.auth.navigation.recoveryScreen
+import ru.practicum.android.shoppinglist.feature.auth.navigation.registrationScreen
 import ru.practicum.android.shoppinglist.feature.lists.navigation.ListsRoute
 import ru.practicum.android.shoppinglist.feature.onboarding.navigation.OnboardingRoute
 import ru.practicum.android.shoppinglist.feature.onboarding.navigation.onboardingScreen
@@ -24,7 +33,8 @@ import ru.practicum.android.shoppinglist.feature.products.navigation.productsScr
 
 @Composable
 fun AppNavHost(
-    showOnboarding: Boolean,
+    startSection: RootSection,
+    onSectionOpen: (RootSection) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
@@ -32,6 +42,7 @@ fun AppNavHost(
     // Список в правой панели. На телефоне всегда null: открытый список там задаёт ProductsRoute
     var selectedListId by rememberSaveable { mutableStateOf<Long?>(null) }
 
+    SectionEffect(navController = navController, onSectionOpen = onSectionOpen)
     PaneLayoutSync(
         navController = navController,
         isTwoPane = isTwoPane,
@@ -41,18 +52,19 @@ fun AppNavHost(
 
     NavHost(
         navController = navController,
-        startDestination = if (showOnboarding) OnboardingRoute else ListsRoute,
+        startDestination = startSection.startRoute(),
         modifier = modifier,
     ) {
         onboardingScreen(
             onFinish = {
                 if (navController.isResumed()) {
-                    navController.navigate(ListsRoute) {
+                    navController.navigate(AuthRoute) {
                         popUpTo<OnboardingRoute> { inclusive = true }
                     }
                 }
             },
         )
+        authScreens(navController)
         composable<ListsRoute> {
             ListsDestination(
                 isTwoPane = isTwoPane,
@@ -73,6 +85,64 @@ fun AppNavHost(
             },
         )
     }
+}
+
+/** Вход, регистрация и восстановление пароля. Успешный вход убирает их из back stack. */
+private fun NavGraphBuilder.authScreens(navController: NavController) {
+    authScreen(
+        onLoginSuccess = navController::openListsAfterAuth,
+        onRegisterClick = {
+            if (navController.isResumed()) navController.navigate(RegistrationRoute)
+        },
+        onRecoveryClick = {
+            if (navController.isResumed()) navController.navigate(RecoveryRoute)
+        },
+    )
+    registrationScreen(
+        onRegisterSuccess = navController::openListsAfterAuth,
+        onBack = {
+            if (navController.isResumed()) navController.popBackStack()
+        },
+    )
+    recoveryScreen(
+        onBack = {
+            if (navController.isResumed()) navController.popBackStack()
+        },
+    )
+}
+
+private fun NavController.openListsAfterAuth() {
+    if (!isResumed()) return
+    navigate(ListsRoute) {
+        popUpTo<AuthRoute> { inclusive = true }
+    }
+}
+
+/** Сообщает, какой раздел открыт сейчас. */
+@Composable
+private fun SectionEffect(
+    navController: NavController,
+    onSectionOpen: (RootSection) -> Unit,
+) {
+    val entry by navController.currentBackStackEntryAsState()
+    val section = entry?.destination?.section()
+    val currentOnSectionOpen by rememberUpdatedState(onSectionOpen)
+
+    LaunchedEffect(section) {
+        if (section != null) currentOnSectionOpen(section)
+    }
+}
+
+private fun RootSection.startRoute(): Any = when (this) {
+    RootSection.ONBOARDING -> OnboardingRoute
+    RootSection.AUTH -> AuthRoute
+    RootSection.LISTS -> ListsRoute
+}
+
+private fun NavDestination.section(): RootSection = when {
+    hasRoute<OnboardingRoute>() -> RootSection.ONBOARDING
+    hasRoute<ListsRoute>() || hasRoute<ProductsRoute>() -> RootSection.LISTS
+    else -> RootSection.AUTH
 }
 
 /**
