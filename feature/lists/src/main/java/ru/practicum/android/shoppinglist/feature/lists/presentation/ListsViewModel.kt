@@ -59,6 +59,8 @@ class ListsViewModel(
             ListsIntent.CloseSearch -> setSearchQuery(null)
             ListsIntent.ToggleTheme -> launchSafely { settingsInteractor.switchThemeMode() }
             ListsIntent.Retry -> reload.update { it + 1 }
+            ListsIntent.Logout -> setDialog(ListsDialog.Logout)
+            ListsIntent.ConfirmLogout -> closeDialog<ListsDialog.Logout> { _events.send(ListsEvent.Logout) }
             else -> onEditIntent(intent)
         }
     }

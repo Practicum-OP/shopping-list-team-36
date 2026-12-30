@@ -50,6 +50,7 @@ import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
 @Composable
 internal fun ListsScreen(
     onListClick: (listId: Long) -> Unit,
+    onLogout: () -> Unit,
     modifier: Modifier = Modifier,
     selectedListId: Long? = null,
     onSelectedListMissing: () -> Unit = {},
@@ -60,6 +61,7 @@ internal fun ListsScreen(
     val dialog by viewModel.dialog.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val currentOnListClick by rememberUpdatedState(onListClick)
+    val currentOnLogout by rememberUpdatedState(onLogout)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val snackbarHostState = remember { SnackbarHostState() }
     val dialogSnackbarHostState = remember { SnackbarHostState() }
@@ -70,6 +72,7 @@ internal fun ListsScreen(
             viewModel.events.collect { event ->
                 when (event) {
                     is ListsEvent.OpenList -> currentOnListClick(event.listId)
+                    ListsEvent.Logout -> currentOnLogout()
                     // Снекбар показываем в отдельной корутине, чтобы не задерживать следующие события;
                     // повторная ошибка заменяет текущий снекбар, а не встаёт в очередь.
                     // Диалог с полем при ошибке остаётся открытым и закрыл бы снекбар экрана
@@ -87,19 +90,12 @@ internal fun ListsScreen(
         }
     }
 
-    // Для планшета: есть ли списки вообще и не удалили ли выбранный.
-    // В поиске видна только часть списков, поэтому смотрим только на полный список.
-    val currentOnSelectedListMissing by rememberUpdatedState(onSelectedListMissing)
-    val currentOnHasListsChange by rememberUpdatedState(onHasListsChange)
-    LaunchedEffect(uiState, selectedListId) {
-        val lists = when (val state = uiState) {
-            is ListsUiState.Content -> state.lists
-            ListsUiState.Empty -> emptyList()
-            else -> return@LaunchedEffect
-        }
-        currentOnHasListsChange(lists.isNotEmpty())
-        if (selectedListId != null && lists.none { it.id == selectedListId }) currentOnSelectedListMissing()
-    }
+    ListsPresenceEffect(
+        uiState = uiState,
+        selectedListId = selectedListId,
+        onSelectedListMissing = onSelectedListMissing,
+        onHasListsChange = onHasListsChange,
+    )
 
     ListsContent(
         uiState = uiState,
@@ -207,6 +203,7 @@ private fun ListsScreenTopBar(searchQuery: String?, onIntent: (ListsIntent) -> U
             onSearchClick = { onIntent(ListsIntent.OpenSearch) },
             onDeleteAllClick = { onIntent(ListsIntent.DeleteAllLists) },
             onThemeClick = { onIntent(ListsIntent.ToggleTheme) },
+            onLogoutClick = { onIntent(ListsIntent.Logout) },
         )
     }
 }

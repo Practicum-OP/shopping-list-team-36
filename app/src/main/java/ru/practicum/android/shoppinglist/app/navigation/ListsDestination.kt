@@ -55,6 +55,7 @@ private val listsPaneWidth = 360.dp
  * @param isTwoPane показывать списки и товары рядом.
  * @param selectedListId список, открытый в правой панели.
  * @param onListClick тап по списку.
+ * @param onLogout выход из аккаунта подтверждён.
  * @param onSelectedListMissing выбранный список удалили.
  */
 @Composable
@@ -62,6 +63,7 @@ internal fun ListsDestination(
     isTwoPane: Boolean,
     selectedListId: Long?,
     onListClick: (listId: Long) -> Unit,
+    onLogout: () -> Unit,
     onSelectedListMissing: () -> Unit,
     paneStores: PaneViewModelStores = viewModel { PaneViewModelStores() },
 ) {
@@ -74,6 +76,7 @@ internal fun ListsDestination(
         ListsDetailLayout(
             selectedListId = selectedListId,
             onListClick = onListClick,
+            onLogout = onLogout,
             onSelectedListMissing = onSelectedListMissing,
             onHasListsChange = { hasLists = it },
             productsPane = { listId -> ScopedProductsPane(listId, paneStores) },
@@ -82,6 +85,7 @@ internal fun ListsDestination(
         ListsPane(
             selectedListId = null,
             onListClick = onListClick,
+            onLogout = onLogout,
             onSelectedListMissing = onSelectedListMissing,
             onHasListsChange = { hasLists = it },
         )
@@ -117,6 +121,7 @@ private fun ScopedProductsPane(listId: Long, paneStores: PaneViewModelStores) {
 private fun ListsDetailLayout(
     selectedListId: Long?,
     onListClick: (Long) -> Unit,
+    onLogout: () -> Unit,
     onSelectedListMissing: () -> Unit,
     onHasListsChange: (Boolean) -> Unit,
     productsPane: @Composable (listId: Long) -> Unit,
@@ -129,6 +134,7 @@ private fun ListsDetailLayout(
         ListsPane(
             selectedListId = selectedListId,
             onListClick = onListClick,
+            onLogout = onLogout,
             onSelectedListMissing = onSelectedListMissing,
             onHasListsChange = onHasListsChange,
             modifier = Modifier

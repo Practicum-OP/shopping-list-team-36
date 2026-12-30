@@ -24,6 +24,8 @@ sealed interface ListsIntent {
     data object ConfirmDelete : ListsIntent
     data object DeleteAllLists : ListsIntent
     data object ConfirmDeleteAll : ListsIntent
+    data object Logout : ListsIntent
+    data object ConfirmLogout : ListsIntent
     data object DismissDialog : ListsIntent
 
     data object Retry : ListsIntent

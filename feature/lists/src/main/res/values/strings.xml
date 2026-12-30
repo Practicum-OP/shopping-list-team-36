@@ -11,6 +11,8 @@
     <string name="lists_new_list">Новый список</string>
     <string name="lists_delete_all">Удалить все списки?</string>
     <string name="lists_delete_list_confirm">Удалить список «%1$s»?</string>
+    <string name="lists_logout_confirm">Выйти из аккаунта?</string>
+    <string name="lists_logout">Выйти</string>
 
     <!-- Поиск -->
     <string name="lists_search">Поиск списков</string>
@@ -23,6 +25,7 @@
     <string name="lists_cd_delete_all_lists">Удалить все списки</string>
     <string name="lists_cd_dark_theme_on">Включить ночную тему</string>
     <string name="lists_cd_dark_theme_off">Выключить ночную тему</string>
+    <string name="lists_cd_logout">Выйти из аккаунта</string>
     <string name="lists_cd_clear_search">Очистить поиск</string>
     <string name="lists_cd_close_search">Закрыть поиск</string>
     <string name="lists_cd_rename_list">Переименовать список</string>

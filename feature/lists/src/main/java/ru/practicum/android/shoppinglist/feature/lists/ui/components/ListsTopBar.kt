@@ -21,12 +21,13 @@ import ru.practicum.android.shoppinglist.feature.lists.R
 import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
 
 /**
- * Верхняя панель экрана списков: заголовок и кнопки поиска, удаления всех списков и темы.
+ * Верхняя панель экрана списков: заголовок и кнопки поиска, удаления всех списков, темы и выхода.
  *
  * @param isDarkTheme включена ли тёмная тема: от неё зависят иконка и описание кнопки темы.
  * @param onSearchClick открыть поиск.
  * @param onDeleteAllClick удалить все списки.
  * @param onThemeClick переключить тему.
+ * @param onLogoutClick выйти из аккаунта.
  * @param modifier внешний модификатор.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -36,6 +37,7 @@ internal fun ListsTopBar(
     onSearchClick: () -> Unit,
     onDeleteAllClick: () -> Unit,
     onThemeClick: () -> Unit,
+    onLogoutClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     TopAppBar(
@@ -68,6 +70,11 @@ internal fun ListsTopBar(
                     if (isDarkTheme) R.string.lists_cd_dark_theme_off else R.string.lists_cd_dark_theme_on,
                 ),
                 onClick = onThemeClick,
+            )
+            TopBarAction(
+                iconRes = DesignSystemR.drawable.ic_logout_24,
+                contentDescription = stringResource(R.string.lists_cd_logout),
+                onClick = onLogoutClick,
             )
         },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -102,6 +109,7 @@ private fun ListsTopBarPreview() {
             onSearchClick = {},
             onDeleteAllClick = {},
             onThemeClick = {},
+            onLogoutClick = {},
         )
     }
 }

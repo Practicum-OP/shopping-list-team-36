@@ -3,13 +3,18 @@ package ru.practicum.android.shoppinglist.app.presentation
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import ru.practicum.android.shoppinglist.core.auth.domain.AuthSessionInteractor
 import ru.practicum.android.shoppinglist.core.auth.domain.SessionState
 import ru.practicum.android.shoppinglist.core.datastore.domain.SettingsInteractor
@@ -30,9 +35,32 @@ class RootViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, RootUiState.Loading)
 
+    private val _events = Channel<RootEvent>(Channel.BUFFERED)
+    val events: Flow<RootEvent> = _events.receiveAsFlow()
+
+    private val logoutErrorHandler = CoroutineExceptionHandler { _, _ -> _events.trySend(RootEvent.ShowLogoutError) }
+
+    init {
+        viewModelScope.launch { observeSessionEnd() }
+    }
+
+    /** Вход откроется сам, когда сессия закончится: см. [observeSessionEnd]. */
+    fun onLogout() {
+        viewModelScope.launch(logoutErrorHandler) { sessionInteractor.logout() }
+    }
+
     /** Запоминает открытый раздел, чтобы после process death сверить его с сессией. */
     fun onSectionOpened(section: RootSection) {
         savedStateHandle[KEY_SECTION] = section.name
+    }
+
+    private suspend fun observeSessionEnd() {
+        var wasAuthorized = false
+        sessionInteractor.observeSession().collect { session ->
+            val isAuthorized = session is SessionState.Authorized
+            if (wasAuthorized && !isAuthorized) _events.send(RootEvent.OpenAuth)
+            wasAuthorized = isAuthorized
+        }
     }
 
     private suspend fun resolveStartSection(): RootSection = when {

@@ -1,30 +1,40 @@
 package ru.practicum.android.shoppinglist.app.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import ru.practicum.android.shoppinglist.app.presentation.RootEvent
 import ru.practicum.android.shoppinglist.app.presentation.RootSection
+import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
+import ru.practicum.android.shoppinglist.core.designsystem.component.AppSnackbarHost
+import ru.practicum.android.shoppinglist.core.designsystem.component.snackbarAtFabLevel
 import ru.practicum.android.shoppinglist.feature.auth.navigation.AuthRoute
-import ru.practicum.android.shoppinglist.feature.auth.navigation.RecoveryRoute
-import ru.practicum.android.shoppinglist.feature.auth.navigation.RegistrationRoute
-import ru.practicum.android.shoppinglist.feature.auth.navigation.authScreen
-import ru.practicum.android.shoppinglist.feature.auth.navigation.recoveryScreen
-import ru.practicum.android.shoppinglist.feature.auth.navigation.registrationScreen
 import ru.practicum.android.shoppinglist.feature.lists.navigation.ListsRoute
 import ru.practicum.android.shoppinglist.feature.onboarding.navigation.OnboardingRoute
 import ru.practicum.android.shoppinglist.feature.onboarding.navigation.onboardingScreen
@@ -34,15 +44,40 @@ import ru.practicum.android.shoppinglist.feature.products.navigation.productsScr
 @Composable
 fun AppNavHost(
     startSection: RootSection,
+    events: Flow<RootEvent>,
     onSectionOpen: (RootSection) -> Unit,
+    onLogout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    SectionEffect(navController = navController, onSectionOpen = onSectionOpen)
+    Box(modifier = modifier) {
+        AppNavGraph(navController = navController, startSection = startSection, onLogout = onLogout)
+        // Снекбар выхода виден на экране списков, поэтому стоит рядом с его кнопкой добавления
+        AppSnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .safeDrawingPadding()
+                .snackbarAtFabLevel(isFabVisible = true),
+        )
+    }
+    RootEventsEffect(events = events, navController = navController, snackbarHostState = snackbarHostState)
+}
+
+@Composable
+private fun AppNavGraph(
+    navController: NavHostController,
+    startSection: RootSection,
+    onLogout: () -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
     val isTwoPane = isTwoPaneLayout()
     // Список в правой панели. На телефоне всегда null: открытый список там задаёт ProductsRoute
     var selectedListId by rememberSaveable { mutableStateOf<Long?>(null) }
 
-    SectionEffect(navController = navController, onSectionOpen = onSectionOpen)
     PaneLayoutSync(
         navController = navController,
         isTwoPane = isTwoPane,
@@ -53,7 +88,6 @@ fun AppNavHost(
     NavHost(
         navController = navController,
         startDestination = startSection.startRoute(),
-        modifier = modifier,
     ) {
         onboardingScreen(
             onFinish = {
@@ -64,7 +98,7 @@ fun AppNavHost(
                 }
             },
         )
-        authScreens(navController)
+        authScreens(navController = navController, onLeave = { focusManager.clearFocus() })
         composable<ListsRoute> {
             ListsDestination(
                 isTwoPane = isTwoPane,
@@ -76,6 +110,7 @@ fun AppNavHost(
                         navController.navigate(ProductsRoute(listId))
                     }
                 },
+                onLogout = onLogout,
                 onSelectedListMissing = { selectedListId = null },
             )
         }
@@ -87,34 +122,32 @@ fun AppNavHost(
     }
 }
 
-/** Вход, регистрация и восстановление пароля. Успешный вход убирает их из back stack. */
-private fun NavGraphBuilder.authScreens(navController: NavController) {
-    authScreen(
-        onLoginSuccess = navController::openListsAfterAuth,
-        onRegisterClick = {
-            if (navController.isResumed()) navController.navigate(RegistrationRoute)
-        },
-        onRecoveryClick = {
-            if (navController.isResumed()) navController.navigate(RecoveryRoute)
-        },
-    )
-    registrationScreen(
-        onRegisterSuccess = navController::openListsAfterAuth,
-        onBack = {
-            if (navController.isResumed()) navController.popBackStack()
-        },
-    )
-    recoveryScreen(
-        onBack = {
-            if (navController.isResumed()) navController.popBackStack()
-        },
-    )
-}
+/**
+ * Выполняет события [RootEvent]. Вход открывается из любого экрана, даже если тот ещё не RESUMED:
+ * без сессии оставаться на списках нельзя.
+ */
+@Composable
+private fun RootEventsEffect(
+    events: Flow<RootEvent>,
+    navController: NavController,
+    snackbarHostState: SnackbarHostState,
+) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val logoutErrorMessage = stringResource(DesignSystemR.string.error_operation)
 
-private fun NavController.openListsAfterAuth() {
-    if (!isResumed()) return
-    navigate(ListsRoute) {
-        popUpTo<AuthRoute> { inclusive = true }
+    LaunchedEffect(events, navController, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            events.collect { event ->
+                when (event) {
+                    RootEvent.OpenAuth -> navController.openAuth()
+                    // В отдельной корутине, чтобы показ снекбара не задерживал следующие события
+                    RootEvent.ShowLogoutError -> launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(logoutErrorMessage)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -161,7 +194,10 @@ private fun PaneLayoutSync(
 
     LaunchedEffect(navController, entry, isTwoPane, selectedListId) {
         val current = entry ?: return@LaunchedEffect
-        if (isTwoPane && current.destination.hasRoute<ProductsRoute>()) {
+        if (current.destination.hasRoute<AuthRoute>()) {
+            // После выхода списки удалены, следующий вход начинается без выбранного
+            currentOnSelectedListChange(null)
+        } else if (isTwoPane && current.destination.hasRoute<ProductsRoute>()) {
             currentOnSelectedListChange(current.toRoute<ProductsRoute>().listId)
             navController.popBackStack<ListsRoute>(inclusive = false)
         } else if (!isTwoPane && selectedListId != null && current.destination.hasRoute<ListsRoute>()) {
@@ -171,5 +207,5 @@ private fun PaneLayoutSync(
     }
 }
 
-private fun NavController.isResumed(): Boolean =
+internal fun NavController.isResumed(): Boolean =
     currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED
