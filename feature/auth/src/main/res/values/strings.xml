@@ -3,6 +3,9 @@
     <string name="auth_register">Зарегистрироваться</string>
     <string name="auth_recover_password">Восстановить пароль</string>
     <string name="auth_registration_title">Регистрация</string>
+    <string name="auth_recovery_title">Восстановление пароля</string>
+    <string name="auth_send_recovery_email">Отправить письмо для восстановления пароля</string>
+    <string name="auth_recovery_email_sent">Если аккаунт с таким email существует, мы отправили письмо для восстановления пароля</string>
     <string name="auth_email_label">Email</string>
     <string name="auth_email_placeholder">Введите email</string>
     <string name="auth_password_label">Пароль</string>
