@@ -1,5 +1,6 @@
 package ru.practicum.android.shoppinglist.feature.auth.ui.components
 
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,6 +17,8 @@ internal fun AuthEmailField(
     enabled: Boolean,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    imeAction: ImeAction = ImeAction.Next,
+    onDone: (() -> Unit)? = null,
 ) {
     OutlinedFormField(
         value = value,
@@ -26,8 +29,13 @@ internal fun AuthEmailField(
         readOnly = !enabled,
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Email,
-            imeAction = ImeAction.Next,
+            imeAction = imeAction,
         ),
+        keyboardActions = if (onDone != null) {
+            KeyboardActions(onDone = { onDone() })
+        } else {
+            KeyboardActions.Default
+        },
         errorText = errorText,
         reserveErrorSpace = true,
     )
