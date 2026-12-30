@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
@@ -29,6 +30,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import ru.practicum.android.shoppinglist.R
 import ru.practicum.android.shoppinglist.app.presentation.RootEvent
 import ru.practicum.android.shoppinglist.app.presentation.RootSection
 import ru.practicum.android.shoppinglist.core.designsystem.R as DesignSystemR
@@ -46,22 +48,25 @@ fun AppNavHost(
     startSection: RootSection,
     events: Flow<RootEvent>,
     onSectionOpen: (RootSection) -> Unit,
+    onListsVisible: () -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
+    val entry by navController.currentBackStackEntryAsState()
+    val section = entry?.destination?.section()
 
-    SectionEffect(navController = navController, onSectionOpen = onSectionOpen)
+    SectionEffect(section = section, onSectionOpen = onSectionOpen, onListsVisible = onListsVisible)
     Box(modifier = modifier) {
         AppNavGraph(navController = navController, startSection = startSection, onLogout = onLogout)
-        // Снекбар выхода виден на экране списков, поэтому стоит рядом с его кнопкой добавления
+        // На списках снекбар стоит рядом с кнопкой добавления, на экране входа её нет
         AppSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .safeDrawingPadding()
-                .snackbarAtFabLevel(isFabVisible = true),
+                .snackbarAtFabLevel(isFabVisible = section == RootSection.LISTS),
         )
     }
     RootEventsEffect(events = events, navController = navController, snackbarHostState = snackbarHostState)
@@ -134,35 +139,42 @@ private fun RootEventsEffect(
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val logoutErrorMessage = stringResource(DesignSystemR.string.error_operation)
+    val sessionExpiredMessage = stringResource(R.string.session_expired)
 
     LaunchedEffect(events, navController, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             events.collect { event ->
-                when (event) {
-                    RootEvent.OpenAuth -> navController.openAuth()
-                    // В отдельной корутине, чтобы показ снекбара не задерживал следующие события
-                    RootEvent.ShowLogoutError -> launch {
-                        snackbarHostState.currentSnackbarData?.dismiss()
-                        snackbarHostState.showSnackbar(logoutErrorMessage)
+                snackbarHostState.currentSnackbarData?.dismiss()
+                val message = when (event) {
+                    is RootEvent.OpenAuth -> {
+                        navController.openAuth()
+                        sessionExpiredMessage.takeIf { event.isSessionExpired }
                     }
+                    RootEvent.ShowLogoutError -> logoutErrorMessage
                 }
+                // В отдельной корутине, чтобы показ снекбара не задерживал следующие события
+                if (message != null) launch { snackbarHostState.showSnackbar(message) }
             }
         }
     }
 }
 
-/** Сообщает, какой раздел открыт сейчас. */
+/** Сообщает, какой раздел открыт сейчас, и каждый раз, когда списки появляются на экране: после входа и из фона. */
 @Composable
 private fun SectionEffect(
-    navController: NavController,
+    section: RootSection?,
     onSectionOpen: (RootSection) -> Unit,
+    onListsVisible: () -> Unit,
 ) {
-    val entry by navController.currentBackStackEntryAsState()
-    val section = entry?.destination?.section()
     val currentOnSectionOpen by rememberUpdatedState(onSectionOpen)
+    val currentOnListsVisible by rememberUpdatedState(onListsVisible)
 
     LaunchedEffect(section) {
         if (section != null) currentOnSectionOpen(section)
+    }
+    LifecycleStartEffect(section) {
+        if (section == RootSection.LISTS) currentOnListsVisible()
+        onStopOrDispose { }
     }
 }
 

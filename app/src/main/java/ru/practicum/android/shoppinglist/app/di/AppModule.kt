@@ -5,5 +5,5 @@ import org.koin.dsl.module
 import ru.practicum.android.shoppinglist.app.presentation.RootViewModel
 
 val appModule = module {
-    viewModel { RootViewModel(get(), get(), get()) }
+    viewModel { RootViewModel(get(), get(), get(), get()) }
 }

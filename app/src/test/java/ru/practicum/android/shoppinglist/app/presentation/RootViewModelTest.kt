@@ -3,6 +3,7 @@ package ru.practicum.android.shoppinglist.app.presentation
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +19,7 @@ import org.junit.Before
 import org.junit.Test
 import ru.practicum.android.shoppinglist.core.auth.domain.AuthSessionInteractor
 import ru.practicum.android.shoppinglist.core.auth.domain.AuthTokens
+import ru.practicum.android.shoppinglist.core.auth.domain.SessionChecker
 import ru.practicum.android.shoppinglist.core.auth.domain.SessionState
 import ru.practicum.android.shoppinglist.core.datastore.domain.SettingsInteractor
 import ru.practicum.android.shoppinglist.core.model.ThemeMode
@@ -28,6 +30,7 @@ class RootViewModelTest {
     private val savedStateHandle = SavedStateHandle()
     private val settings = FakeSettingsInteractor()
     private val session = FakeSessionInteractor()
+    private val checker = FakeSessionChecker()
     private val authorized = SessionState.Authorized(accessToken = "access", refreshToken = "refresh", userId = 1)
 
     @Before
@@ -143,7 +146,7 @@ class RootViewModelTest {
         viewModel.events.test {
             viewModel.onLogout()
 
-            assertEquals(RootEvent.OpenAuth, awaitItem())
+            assertEquals(RootEvent.OpenAuth(isSessionExpired = false), awaitItem())
             assertEquals(SessionState.Unauthorized, session.state.value)
             // NavHost не пересоздаётся, настройки остаются
             assertEquals(ready(RootSection.LISTS), viewModel.uiState.value)
@@ -164,7 +167,7 @@ class RootViewModelTest {
 
             session.logoutError = null
             viewModel.onLogout()
-            assertEquals(RootEvent.OpenAuth, awaitItem())
+            assertEquals(RootEvent.OpenAuth(isSessionExpired = false), awaitItem())
         }
     }
 
@@ -179,7 +182,86 @@ class RootViewModelTest {
         }
     }
 
-    private fun createViewModel() = RootViewModel(savedStateHandle, settings, session)
+    @Test
+    fun expiredSessionOpensAuthWithMessageEveryTime() = runTest {
+        session.state.value = authorized
+        val viewModel = createViewModel()
+
+        viewModel.events.test {
+            repeat(2) {
+                checker.onCheck = { session.state.value = SessionState.Unauthorized }
+                viewModel.onListsVisible()
+                assertEquals(RootEvent.OpenAuth(isSessionExpired = true), awaitItem())
+
+                session.state.value = authorized
+            }
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun expirationAfterLogoutIsNotTakenForLogout() = runTest {
+        session.state.value = authorized
+        val viewModel = createViewModel()
+
+        viewModel.events.test {
+            viewModel.onLogout()
+            assertEquals(RootEvent.OpenAuth(isSessionExpired = false), awaitItem())
+            // Сессии уже нет, повторный выход ничего не меняет
+            viewModel.onLogout()
+
+            session.state.value = authorized
+            session.state.value = SessionState.Unauthorized
+            assertEquals(RootEvent.OpenAuth(isSessionExpired = true), awaitItem())
+        }
+    }
+
+    @Test
+    fun expirationAfterFailedLogoutShowsMessage() = runTest {
+        session.state.value = authorized
+        session.logoutError = IOException()
+        val viewModel = createViewModel()
+
+        viewModel.events.test {
+            viewModel.onLogout()
+            assertEquals(RootEvent.ShowLogoutError, awaitItem())
+
+            session.state.value = SessionState.Unauthorized
+            assertEquals(RootEvent.OpenAuth(isSessionExpired = true), awaitItem())
+        }
+    }
+
+    @Test
+    fun startDoesNotWaitForSessionCheck() = runTest {
+        settings.onboardingShown.value = true
+        session.state.value = authorized
+        checker.onCheck = { CompletableDeferred<Unit>().await() }
+        val viewModel = createViewModel()
+
+        assertEquals(ready(RootSection.LISTS), viewModel.uiState.value)
+        assertEquals(0, checker.checks)
+
+        viewModel.onListsVisible()
+        assertEquals(1, checker.checks)
+        assertEquals(ready(RootSection.LISTS), viewModel.uiState.value)
+    }
+
+    @Test
+    fun sessionChecksDoNotOverlap() = runTest {
+        val answer = CompletableDeferred<Unit>()
+        checker.onCheck = { answer.await() }
+        val viewModel = createViewModel()
+
+        viewModel.onListsVisible()
+        viewModel.onListsVisible()
+        assertEquals(1, checker.checks)
+
+        answer.complete(Unit)
+        viewModel.onListsVisible()
+        assertEquals(2, checker.checks)
+    }
+
+    private fun createViewModel() = RootViewModel(savedStateHandle, settings, session, checker)
 
     private fun ready(
         startSection: RootSection,
@@ -204,6 +286,16 @@ class RootViewModelTest {
         }
 
         override suspend fun onSessionExpired() = Unit
+    }
+
+    private class FakeSessionChecker : SessionChecker {
+        var checks = 0
+        var onCheck: suspend () -> Unit = {}
+
+        override suspend fun checkSession() {
+            checks++
+            onCheck()
+        }
     }
 
     private class FakeSettingsInteractor : SettingsInteractor {

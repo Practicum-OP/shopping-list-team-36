@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.practicum.android.shoppinglist.core.auth.domain.AuthSessionInteractor
+import ru.practicum.android.shoppinglist.core.auth.domain.SessionChecker
 import ru.practicum.android.shoppinglist.core.auth.domain.SessionState
 import ru.practicum.android.shoppinglist.core.datastore.domain.SettingsInteractor
 
@@ -23,6 +25,7 @@ class RootViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val settingsInteractor: SettingsInteractor,
     private val sessionInteractor: AuthSessionInteractor,
+    private val sessionChecker: SessionChecker,
 ) : ViewModel() {
 
     val uiState: StateFlow<RootUiState> = flow {
@@ -38,7 +41,14 @@ class RootViewModel(
     private val _events = Channel<RootEvent>(Channel.BUFFERED)
     val events: Flow<RootEvent> = _events.receiveAsFlow()
 
-    private val logoutErrorHandler = CoroutineExceptionHandler { _, _ -> _events.trySend(RootEvent.ShowLogoutError) }
+    /** Отличает выход от истечения сессии: в обоих случаях она просто заканчивается. */
+    private var isLogoutRequested = false
+    private var sessionCheck: Job? = null
+
+    private val logoutErrorHandler = CoroutineExceptionHandler { _, _ ->
+        isLogoutRequested = false
+        _events.trySend(RootEvent.ShowLogoutError)
+    }
 
     init {
         viewModelScope.launch { observeSessionEnd() }
@@ -46,7 +56,14 @@ class RootViewModel(
 
     /** Вход откроется сам, когда сессия закончится: см. [observeSessionEnd]. */
     fun onLogout() {
+        isLogoutRequested = true
         viewModelScope.launch(logoutErrorHandler) { sessionInteractor.logout() }
+    }
+
+    /** Проверяет токен в фоне. Если сессия истекла, вход откроется сам: см. [observeSessionEnd]. */
+    fun onListsVisible() {
+        if (sessionCheck?.isActive == true) return
+        sessionCheck = viewModelScope.launch { sessionChecker.checkSession() }
     }
 
     /** Запоминает открытый раздел, чтобы после process death сверить его с сессией. */
@@ -58,7 +75,10 @@ class RootViewModel(
         var wasAuthorized = false
         sessionInteractor.observeSession().collect { session ->
             val isAuthorized = session is SessionState.Authorized
-            if (wasAuthorized && !isAuthorized) _events.send(RootEvent.OpenAuth)
+            if (wasAuthorized != isAuthorized) {
+                if (wasAuthorized) _events.send(RootEvent.OpenAuth(isSessionExpired = !isLogoutRequested))
+                isLogoutRequested = false
+            }
             wasAuthorized = isAuthorized
         }
     }

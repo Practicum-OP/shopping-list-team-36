@@ -1,5 +1,6 @@
 package ru.practicum.android.shoppinglist.core.auth.data.refresh
 
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerializationException
@@ -12,6 +13,7 @@ import retrofit2.Response
 import ru.practicum.android.shoppinglist.core.auth.data.api.AuthCheckApiService
 import ru.practicum.android.shoppinglist.core.auth.data.dto.CheckResponseDto
 import ru.practicum.android.shoppinglist.core.auth.data.dto.TokenPairDto
+import ru.practicum.android.shoppinglist.core.auth.data.storage.StoredSession
 import ru.practicum.android.shoppinglist.core.auth.domain.SessionState
 import java.io.IOException
 
@@ -43,7 +45,7 @@ class SessionCheckerImplTest {
     fun failedCheckKeepsSession() = runTest {
         val failures = listOf(
             IOException("offline"),
-            HttpException(Response.error<Any>(503, "".toResponseBody())),
+            httpError(503),
             SerializationException("html"),
         )
         failures.forEach { failure ->
@@ -55,6 +57,31 @@ class SessionCheckerImplTest {
             assertEquals(0, session.cleanups)
         }
         assertTrue(api.refreshRequests.isEmpty())
+    }
+
+    @Test
+    fun rejectedRefreshAfterCheckEndsSession() = runTest {
+        listOf(401, 403).forEach { code ->
+            val session = loggedIn()
+
+            session.checker(refreshFailure(httpError(code))) { CheckResponseDto(isValid = false) }.checkSession()
+
+            assertEquals(SessionState.Unauthorized, session.stateHolder.currentSession())
+            assertEquals(StoredSession(), session.storage.observeSession().first())
+            assertEquals(1, session.cleanups)
+        }
+    }
+
+    @Test
+    fun failedRefreshAfterCheckKeepsSession() = runTest {
+        listOf(IOException("offline"), httpError(503)).forEach { failure ->
+            val session = loggedIn()
+
+            session.checker(refreshFailure(failure)) { CheckResponseDto(isValid = false) }.checkSession()
+
+            assertEquals("access1", session.accessToken())
+            assertEquals(0, session.cleanups)
+        }
     }
 
     @Test
@@ -74,11 +101,15 @@ class SessionCheckerImplTest {
     private suspend fun TestScope.loggedIn() =
         TestSession(backgroundScope).apply { interactor.onLoginSuccess(oldTokens, USER_ID) }
 
-    private fun TestSession.checker(onCheck: () -> CheckResponseDto) = SessionCheckerImpl(
+    private fun refreshFailure(failure: Exception) = FakeAuthApi { throw failure }
+
+    private fun httpError(code: Int) = HttpException(Response.error<Any>(code, "".toResponseBody()))
+
+    private fun TestSession.checker(authApi: FakeAuthApi = api, onCheck: () -> CheckResponseDto) = SessionCheckerImpl(
         checkApi = object : AuthCheckApiService {
             override suspend fun check() = onCheck()
         },
-        authManager = manager(api),
+        authManager = manager(authApi),
         sessionInteractor = interactor,
     )
 
