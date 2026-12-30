@@ -35,6 +35,7 @@ fun App(
                 startSection = state.startSection,
                 events = viewModel.events,
                 onSectionOpen = viewModel::onSectionOpened,
+                onListsVisible = viewModel::onListsVisible,
                 onLogout = viewModel::onLogout,
                 modifier = modifier,
             )

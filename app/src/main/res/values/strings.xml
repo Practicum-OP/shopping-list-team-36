@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Shopping List</string>
     <string name="select_list">Выберите список</string>
+    <string name="session_expired">Сессия истекла, войдите снова</string>
 </resources>
