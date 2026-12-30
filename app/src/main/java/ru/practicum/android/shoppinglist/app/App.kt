@@ -33,7 +33,9 @@ fun App(
         key(state.backStackId) {
             AppNavHost(
                 startSection = state.startSection,
+                events = viewModel.events,
                 onSectionOpen = viewModel::onSectionOpened,
+                onLogout = viewModel::onLogout,
                 modifier = modifier,
             )
         }

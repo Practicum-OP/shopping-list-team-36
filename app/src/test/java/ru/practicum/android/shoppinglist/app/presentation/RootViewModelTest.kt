@@ -1,6 +1,8 @@
 package ru.practicum.android.shoppinglist.app.presentation
 
 import androidx.lifecycle.SavedStateHandle
+import app.cash.turbine.test
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -132,6 +134,51 @@ class RootViewModelTest {
         assertEquals(ready(RootSection.AUTH, backStackId = 1), createViewModel().uiState.value)
     }
 
+    @Test
+    fun logoutEndsSessionAndOpensAuth() = runTest {
+        settings.onboardingShown.value = true
+        session.state.value = authorized
+        val viewModel = createViewModel()
+
+        viewModel.events.test {
+            viewModel.onLogout()
+
+            assertEquals(RootEvent.OpenAuth, awaitItem())
+            assertEquals(SessionState.Unauthorized, session.state.value)
+            // NavHost не пересоздаётся, настройки остаются
+            assertEquals(ready(RootSection.LISTS), viewModel.uiState.value)
+            assertEquals(true, settings.onboardingShown.value)
+        }
+    }
+
+    @Test
+    fun failedLogoutShowsErrorAndCanBeRepeated() = runTest {
+        session.state.value = authorized
+        session.logoutError = IOException()
+        val viewModel = createViewModel()
+
+        viewModel.events.test {
+            viewModel.onLogout()
+            assertEquals(RootEvent.ShowLogoutError, awaitItem())
+            assertEquals(authorized, session.state.value)
+
+            session.logoutError = null
+            viewModel.onLogout()
+            assertEquals(RootEvent.OpenAuth, awaitItem())
+        }
+    }
+
+    @Test
+    fun startWithoutSessionLoginAndTokenRefreshDoNotOpenAuth() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.events.test {
+            session.state.value = authorized
+            session.state.value = authorized.copy(accessToken = "new")
+            expectNoEvents()
+        }
+    }
+
     private fun createViewModel() = RootViewModel(savedStateHandle, settings, session)
 
     private fun ready(
@@ -143,6 +190,7 @@ class RootViewModelTest {
     /** null - сессия ещё не восстановлена. */
     private class FakeSessionInteractor : AuthSessionInteractor {
         val state = MutableStateFlow<SessionState?>(SessionState.Unauthorized)
+        var logoutError: Throwable? = null
 
         override fun observeSession(): Flow<SessionState> = state.filterNotNull()
 
@@ -150,7 +198,10 @@ class RootViewModelTest {
 
         override suspend fun onTokensRefreshed(tokens: AuthTokens) = Unit
 
-        override suspend fun logout() = Unit
+        override suspend fun logout() {
+            logoutError?.let { throw it }
+            state.value = SessionState.Unauthorized
+        }
 
         override suspend fun onSessionExpired() = Unit
     }

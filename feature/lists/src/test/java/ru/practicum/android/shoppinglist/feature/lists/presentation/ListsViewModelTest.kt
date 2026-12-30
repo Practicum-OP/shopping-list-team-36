@@ -346,6 +346,40 @@ class ListsViewModelTest {
     }
 
     @Test
+    fun confirmedLogoutClosesDialogAndSendsEvent() = runTest(dispatcher) {
+        val viewModel = subscribedViewModel()
+
+        viewModel.events.test {
+            viewModel.onIntent(ListsIntent.Logout)
+            assertEquals(ListsDialog.Logout, viewModel.dialog.value)
+            expectNoEvents()
+
+            viewModel.onIntent(ListsIntent.ConfirmLogout)
+            assertNull(viewModel.dialog.value)
+            assertEquals(ListsEvent.Logout, awaitItem())
+
+            // Второе нажатие, пока диалог закрывается
+            viewModel.onIntent(ListsIntent.ConfirmLogout)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun cancelledLogoutChangesNothing() = runTest(dispatcher) {
+        val lists = interactor.add("Продукты")
+        val viewModel = subscribedViewModel()
+
+        viewModel.events.test {
+            viewModel.onIntent(ListsIntent.Logout)
+            viewModel.onIntent(ListsIntent.DismissDialog)
+
+            assertNull(viewModel.dialog.value)
+            assertEquals(ListsUiState.Content(lists), viewModel.uiState.value)
+            expectNoEvents()
+        }
+    }
+
+    @Test
     fun toggleThemeSwitchesThemeMode() = runTest(dispatcher) {
         val viewModel = subscribedViewModel()
 

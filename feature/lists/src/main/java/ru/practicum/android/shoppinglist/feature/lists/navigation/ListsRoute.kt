@@ -8,8 +8,8 @@ import ru.practicum.android.shoppinglist.feature.lists.ui.ListsScreen
 @Serializable
 data object ListsRoute
 
-fun NavGraphBuilder.listsScreen(onListClick: (listId: Long) -> Unit) {
+fun NavGraphBuilder.listsScreen(onListClick: (listId: Long) -> Unit, onLogout: () -> Unit) {
     composable<ListsRoute> {
-        ListsScreen(onListClick = onListClick)
+        ListsScreen(onListClick = onListClick, onLogout = onLogout)
     }
 }

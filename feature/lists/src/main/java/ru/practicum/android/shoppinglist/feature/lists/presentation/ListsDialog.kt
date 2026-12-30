@@ -21,6 +21,9 @@ sealed interface ListsDialog {
 
     @Serializable
     data object DeleteAll : ListsDialog
+
+    @Serializable
+    data object Logout : ListsDialog
 }
 
 internal fun ListsDialog.toJson(): String = Json.encodeToString<ListsDialog>(this)

@@ -49,6 +49,12 @@ internal fun ListsDialogHost(
             onConfirm = { onIntent(ListsIntent.ConfirmDeleteAll) },
             onDismiss = { onIntent(ListsIntent.DismissDialog) },
         )
+        ListsDialog.Logout -> ConfirmDialog(
+            title = stringResource(R.string.lists_logout_confirm),
+            onConfirm = { onIntent(ListsIntent.ConfirmLogout) },
+            onDismiss = { onIntent(ListsIntent.DismissDialog) },
+            confirmText = stringResource(R.string.lists_logout),
+        )
         null -> Unit
     }
 }
