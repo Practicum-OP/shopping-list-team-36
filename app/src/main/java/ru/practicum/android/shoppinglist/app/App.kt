@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -29,10 +30,13 @@ fun App(
 
     SystemBarsEffect(darkTheme = darkTheme)
     ShoppingListTheme(darkTheme = darkTheme) {
-        AppNavHost(
-            showOnboarding = state.showOnboarding,
-            modifier = modifier,
-        )
+        key(state.backStackId) {
+            AppNavHost(
+                startSection = state.startSection,
+                onSectionOpen = viewModel::onSectionOpened,
+                modifier = modifier,
+            )
+        }
     }
 }
 
